@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "travelmate-media", "main": "src/index.mjs",
+  "compatibility_date": "2026-11-21", "workers_dev": true, "send_metrics": false,
+  "vars": {"FIREBASE_PROJECT_ID": "travelmate-7be25", "CLOUDINARY_CLOUD_NAME": "euivpndz"},
+  "observability": {"enabled": false},
+  "triggers": {"crons": ["0 3 * * *"]}
+}

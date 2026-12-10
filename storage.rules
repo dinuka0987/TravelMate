@@ -1,0 +1,37 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function activeUser(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && firestore.exists(/databases/(default)/documents/users/$(uid))
+        && !firestore.exists(/databases/(default)/documents/account_deletions/$(uid));
+    }
+    function photo() {
+      return request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)')
+        && request.resource.metadata.size() == 0;
+    }
+    match /uploads/{placeId}/{index} {
+      function ownsDraft() {
+        let draft = firestore.get(/databases/(default)/documents/place_drafts/$(placeId)).data;
+        return request.auth != null && activeUser(request.auth.uid)
+          && draft.ownerUid == request.auth.uid && draft.status == 'uploading'
+          && request.time < draft.expiresAt
+          && index in ['0','1','2','3','4'] && int(index) < draft.imageCount;
+      }
+      allow read: if false;
+      allow create, update: if ownsDraft() && photo();
+      allow delete: if ownsDraft();
+    }
+    match /places/{placeId}/images/{imageId} {
+      allow get: if firestore.get(/databases/(default)/documents/places/$(placeId)).data.status == 'active';
+      allow list, write: if false;
+    }
+    match /users/{uid}/avatars/avatar {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if activeUser(uid) && photo();
+      allow delete: if activeUser(uid);
+    }
+    match /{path=**} { allow read, write: if false; }
+  }
+}

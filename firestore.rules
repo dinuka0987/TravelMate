@@ -1,0 +1,214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function self(uid) { return signedIn() && request.auth.uid == uid; }
+    function notDeleting(uid) {
+      return !exists(/databases/$(database)/documents/account_deletions/$(uid));
+    }
+    function activeUser(uid) {
+      return self(uid) && notDeleting(uid)
+        && exists(/databases/$(database)/documents/users/$(uid));
+    }
+    function validProfile(uid) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['displayName','email','googlePhotoUrl','mobileNumber','photoPath','createdAt','updatedAt'])
+        && d.keys().hasOnly(['displayName','email','googlePhotoUrl','mobileNumber','photoPath','createdAt','updatedAt'])
+        && d.displayName is string && d.displayName.size() > 0 && d.displayName.size() <= 80
+        && d.email == request.auth.token.email
+        && d.googlePhotoUrl is string && d.googlePhotoUrl.size() <= 2048
+        && (d.googlePhotoUrl == '' || d.googlePhotoUrl.matches('https://.*'))
+        && d.mobileNumber is string && d.mobileNumber.size() <= 20
+        && (d.mobileNumber == '' || d.mobileNumber.matches('^[+]?[0-9 ()-]{7,20}$'))
+        && (d.photoPath in ['', 'users/' + uid + '/avatars/avatar']
+          || (d.photoPath is string && d.photoPath.matches('cloudinary:avatar:[a-f0-9]{32}:[1-9][0-9]{0,15}')
+            && d.photoPath == resource.data.photoPath))
+        && d.createdAt is timestamp && d.updatedAt == request.time;
+    }
+    function packingEditor(owner, listId) {
+      return signedIn() && activeUser(request.auth.uid) && notDeleting(owner)
+        && exists(/databases/$(database)/documents/users/$(owner))
+        && request.auth.uid in get(/databases/$(database)/documents/users/$(owner)/packing_lists/$(listId)).data.get('memberUids', [])
+        && !get(/databases/$(database)/documents/users/$(owner)/packing_lists/$(listId)).data.deleting;
+    }
+    function sharedPlanReader(owner, planId) {
+      return signedIn() && activeUser(request.auth.uid) && notDeleting(owner)
+        && exists(/databases/$(database)/documents/users/$(owner))
+        && exists(/databases/$(database)/documents/shared_plan_access/$(owner + '_' + planId + '_' + request.auth.uid));
+    }
+    function published(placeId) {
+      return exists(/databases/$(database)/documents/places/$(placeId))
+        && get(/databases/$(database)/documents/places/$(placeId)).data.status == 'active';
+    }
+    function validTripStop(s) {
+      return s is map
+        && s.keys().hasOnly(['id','name','address','latitude','longitude','stayMinutes','visited','notes','placeId'])
+        && s.id is string && s.id.matches('^[A-Za-z0-9]{20}$')
+        && s.name is string && s.name.size() > 0 && s.name.size() <= 120
+        && s.address is string && s.address.size() <= 300
+        && s.notes is string && s.notes.size() <= 1000
+        && s.placeId is string && s.placeId.size() <= 128
+        && s.visited is bool
+        && s.stayMinutes is int && s.stayMinutes >= 0 && s.stayMinutes <= 10080
+        && ((s.latitude == null && s.longitude == null)
+          || (s.latitude is number && s.latitude >= -90 && s.latitude <= 90
+            && s.longitude is number && s.longitude >= -180 && s.longitude <= 180));
+    }
+    function validStopAt(stops, index) {
+      // Plans start empty. Previously validated stops can be retained/reordered
+      // without spending the rules expression budget on their fields again.
+      return stops.size() <= index || stops[index] in resource.data.stops
+        || validTripStop(stops[index]);
+    }
+    function validTravelPlan() {
+      let d = request.resource.data;
+      let s = d.stops;
+      return d.keys().hasOnly(['title','notes','departure','stops','createdAt','updatedAt','friendUids','selected','listOrder'])
+        && d.get('selected', false) is bool
+        && d.get('listOrder', 0) is int && d.get('listOrder', 0) >= 0 && d.get('listOrder', 0) < 100
+        && d.get('friendUids', []) is list && d.get('friendUids', []).size() <= 20
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 80
+        && d.notes is string && d.notes.size() <= 2000
+        && d.departure is timestamp && d.createdAt is timestamp && d.updatedAt == request.time
+        && s is list && s.size() <= 20
+        && validStopAt(s,0) && validStopAt(s,1) && validStopAt(s,2) && validStopAt(s,3)
+        && validStopAt(s,4) && validStopAt(s,5) && validStopAt(s,6) && validStopAt(s,7)
+        && validStopAt(s,8) && validStopAt(s,9) && validStopAt(s,10) && validStopAt(s,11)
+        && validStopAt(s,12) && validStopAt(s,13) && validStopAt(s,14) && validStopAt(s,15)
+        && validStopAt(s,16) && validStopAt(s,17) && validStopAt(s,18) && validStopAt(s,19);
+    }
+    match /users/{uid} {
+      allow read: if self(uid);
+      allow create: if self(uid) && notDeleting(uid) && validProfile(uid)
+        && request.resource.data.createdAt == request.time;
+      allow update: if self(uid) && notDeleting(uid) && validProfile(uid)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      // Account deletion is a trusted server operation.
+      allow delete: if false;
+      match /travel_plans/{planId} {
+        allow read: if self(uid) || sharedPlanReader(uid, planId);
+        allow delete: if self(uid) && resource.data.get('friendUids', []).size() == 0;
+        allow create: if activeUser(uid) && request.resource.data.stops is list
+          && request.resource.data.stops.size() == 0 && validTravelPlan()
+          && request.resource.data.get('friendUids', []) == []
+          && request.resource.data.createdAt == request.time;
+        allow update: if activeUser(uid) && validTravelPlan()
+          && request.resource.data.get('friendUids', []) == resource.data.get('friendUids', [])
+          && request.resource.data.createdAt == resource.data.createdAt;
+        match /members/{memberId} {
+          allow read: if self(uid);
+          allow write: if false;
+        }
+      }
+      match /saved_places/{placeId} {
+        allow read: if self(uid);
+        allow create, update: if activeUser(uid) && published(placeId)
+          && request.resource.data.keys().hasOnly(['savedAt'])
+          && request.resource.data.savedAt == request.time;
+        allow delete: if activeUser(uid);
+      }
+      match /packing_lists/{listId} {
+        function validList() {
+          let d = request.resource.data;
+          return d.keys().hasAll(['title','participants','planId','deleting','createdAt','updatedAt'])
+            && d.keys().hasOnly(['title','participants','planId','deleting','createdAt','updatedAt','memberUids','itemOrder','listOrder'])
+            && d.get('listOrder', 0) is int && d.get('listOrder', 0) >= 0 && d.get('listOrder', 0) < 400
+            && d.get('itemOrder', []) is list && d.get('itemOrder', []).size() <= 1000
+            && d.get('itemOrder', []).toSet().size() == d.get('itemOrder', []).size()
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 80
+            && d.participants is int && d.participants >= 1 && d.participants <= 1000
+            && d.get('memberUids', []) is list && d.get('memberUids', []).size() <= 20
+            && d.participants == d.get('memberUids', []).size() + 1
+            && d.planId is string && d.planId.size() <= 128
+            && d.deleting is bool && d.createdAt is timestamp && d.updatedAt == request.time;
+        }
+        allow read: if self(uid) || packingEditor(uid, listId);
+        allow create: if activeUser(uid) && validList()
+          && request.resource.data.get('memberUids', []) == []
+          && !request.resource.data.deleting && request.resource.data.createdAt == request.time;
+        allow update: if (activeUser(uid) || packingEditor(uid, listId)) && validList()
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.get('memberUids', []) == resource.data.get('memberUids', [])
+          && (!resource.data.deleting || request.resource.data.deleting)
+          && (!resource.data.deleting || request.resource.data.get('itemOrder', []) == resource.data.get('itemOrder', []))
+          && ((self(uid) && !resource.data.deleting) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['listOrder']))
+          && (self(uid) || (!request.resource.data.deleting && request.resource.data.planId == resource.data.planId))
+          && (request.resource.data.planId == resource.data.planId || resource.data.get('memberUids', []).size() == 0)
+          && (!request.resource.data.deleting || resource.data.get('memberUids', []).size() == 0);
+        allow delete: if activeUser(uid) && resource.data.deleting && resource.data.get('memberUids', []).size() == 0;
+        match /members/{memberId} {
+          allow read: if self(uid);
+          allow write: if false;
+        }
+        match /items/{itemId} {
+          function writableList() {
+            return exists(/databases/$(database)/documents/users/$(uid)/packing_lists/$(listId))
+              && !get(/databases/$(database)/documents/users/$(uid)/packing_lists/$(listId)).data.deleting;
+          }
+          function validItem() {
+            let d = request.resource.data;
+            return d.keys().hasAll(['name','category','quantity','mode','unit','notes','packedFor','createdAt','updatedAt'])
+              && d.keys().hasOnly(['name','category','quantity','mode','unit','notes','packedFor','createdAt','updatedAt'])
+              && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+              && d.category in ['Camping','Transport','Lighting','Food','Snacks','Clothing','Health','Documents','Other']
+              && d.quantity is number && d.quantity >= 0.01 && d.quantity <= 10000
+              && d.mode in ['shared','perPerson','capacity']
+              && (d.mode != 'capacity' || (d.quantity is int && d.quantity >= 1))
+              && d.unit is string && d.unit.size() > 0 && d.unit.size() <= 20
+              && d.notes is string && d.notes.size() <= 1000
+              && d.packedFor is int && d.packedFor >= 0 && d.packedFor <= 1000
+              && (d.packedFor == 0 || d.packedFor == get(/databases/$(database)/documents/users/$(uid)/packing_lists/$(listId)).data.get('memberUids', []).size() + 1)
+              && d.createdAt is timestamp && d.updatedAt == request.time;
+          }
+          allow read: if self(uid) || packingEditor(uid, listId);
+          allow create: if (activeUser(uid) || packingEditor(uid, listId)) && writableList() && validItem()
+            && request.resource.data.createdAt == request.time;
+          allow update: if (activeUser(uid) || packingEditor(uid, listId)) && writableList() && validItem()
+            && request.resource.data.createdAt == resource.data.createdAt;
+          allow delete: if activeUser(uid) || packingEditor(uid, listId);
+        }
+      }
+      match /shared_packing_lists/{shareId} {
+        allow read: if self(uid);
+        allow write: if false;
+      }
+      match /shared_plans/{shareId} {
+        allow read: if self(uid);
+        allow write: if false;
+      }
+      match /visited_places/{placeId} {
+        allow read: if self(uid);
+        allow create, update: if activeUser(uid) && published(placeId)
+          && request.resource.data.keys().hasOnly(['visitedAt'])
+          && request.resource.data.visitedAt == request.time;
+        allow delete: if activeUser(uid);
+      }
+    }
+    match /places/{placeId} {
+      allow get: if resource.data.status == 'active';
+      allow list: if resource.data.status == 'active'
+        && request.query.limit != null && request.query.limit <= 100;
+      // Clients cannot introduce author IDs or grant themselves ownership.
+      allow write: if false;
+    }
+    match /app_config/public {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /place_owners/{placeId} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow write: if false;
+    }
+    match /feedback/{id} {
+      allow create: if signedIn() && activeUser(request.auth.uid)
+        && request.resource.data.keys().hasOnly(['userId','message','createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

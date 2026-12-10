@@ -1,0 +1,7 @@
+{
+  "name": "travelmate-backend", "private": true, "main": "index.js",
+  "engines": {"node": "22"},
+  "scripts": {"test": "node --test --test-concurrency=1 test/validation.test.js test/rules.test.js test/plans-rules.test.js test/place-search.test.js test/backend.test.js", "test:rules": "node --test --test-concurrency=1 test/rules.test.js test/plans-rules.test.js test/place-search.test.js"},
+  "dependencies": {"firebase-admin": "^13.0.0", "firebase-functions": "^6.0.0", "sharp": "^0.34.0"},
+  "devDependencies": {"@firebase/rules-unit-testing": "^5.0.0", "firebase": "^12.0.0"}
+}
