@@ -123,6 +123,27 @@ void main() {
     expect(database.writes.fields!['displayName'], 'Dinuka Dilshan');
   });
 
+  test('registration saves an unverified private mobile number without overwriting an existing number', () async {
+    await repository.ensureProfile(
+      _Account(null),
+      registrationName: 'Traveler',
+      registrationMobileNumber: '077 123 4568',
+    );
+    expect(database.writes.fields!['mobileNumber'], '+94771234568');
+    expect(database.writes.fields!.containsKey('phoneVerified'), isFalse);
+
+    database.writes.existing = {
+      'displayName': 'Traveler',
+      'mobileNumber': '+94771234569',
+    };
+    await repository.ensureProfile(
+      _Account(null),
+      registrationName: 'Traveler',
+      registrationMobileNumber: '+94771234568',
+    );
+    expect(database.writes.fields!.containsKey('mobileNumber'), isFalse);
+  });
+
   for (final missingName in [null, '', '  ', 'Traveler']) {
     test(
       'sign-in repairs placeholder name "$missingName" from the saved account name',

@@ -7,6 +7,7 @@ import '../../../core/widgets/app_icon.dart';
 
 import '../../../core/services/backend_providers.dart';
 import '../../../core/utils/friendly_error.dart';
+import '../../../core/utils/mobile_number.dart';
 import '../data/auth_repository.dart';
 import 'auth_controller.dart';
 
@@ -24,6 +25,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _mobile = TextEditingController();
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
   _AuthPage _page = _AuthPage.login;
@@ -35,6 +37,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _mobile.dispose();
     _password.dispose();
     _confirmation.dispose();
     super.dispose();
@@ -44,6 +47,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     _form.currentState?.reset();
     _password.clear();
     _confirmation.clear();
+    if (page != _AuthPage.register) _mobile.clear();
     setState(() {
       _page = page;
       _showPassword = false;
@@ -73,6 +77,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             _name.text,
             _email.text,
             _password.text,
+            mobileNumber: normalizeMobileNumber(_mobile.text),
           );
         } else {
           await repository.signInWithEmail(_email.text, _password.text);
@@ -216,6 +221,31 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ? null
                             : 'Enter a valid email address.',
                       ),
+                      if (register) ...[
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          key: const Key('auth_mobile_number'),
+                          controller: _mobile,
+                          enabled: enabled,
+                          keyboardType: TextInputType.phone,
+                          autocorrect: false,
+                          autofillHints: const [AutofillHints.telephoneNumber],
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Mobile number (optional)',
+                            hintText: '+94 77 123 4567',
+                            prefixIcon: AppIcon(AppIcons.phone_outlined),
+                          ),
+                          validator: (value) {
+                            final input = value?.trim() ?? '';
+                            if (input.isEmpty ||
+                                normalizeMobileNumber(input) != null) {
+                              return null;
+                            }
+                            return 'Enter a valid mobile number with country code.';
+                          },
+                        ),
+                      ],
                       if (!reset) ...[
                         const SizedBox(height: 16),
                         TextFormField(

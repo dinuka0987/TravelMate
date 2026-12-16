@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/services/backend_providers.dart';
+import '../../../core/utils/mobile_number.dart';
 import '../../profile/data/profile_repository.dart';
 
 final authRepositoryProvider = Provider(
@@ -58,10 +59,18 @@ class AuthRepository {
   Future<void> registerWithEmail(
     String name,
     String email,
-    String password,
-  ) async {
+    String password, {
+    String? mobileNumber,
+  }) async {
     if (name.trim().isEmpty || name.trim().length > 80) {
       throw const FormatException('Enter a name with 1–80 characters.');
+    }
+    final phoneInput = mobileNumber?.trim() ?? '';
+    final phone = normalizeMobileNumber(phoneInput);
+    if (phoneInput.isNotEmpty && phone == null) {
+      throw const FormatException(
+        'Enter a valid mobile number with country code.',
+      );
     }
     final result = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
@@ -72,6 +81,7 @@ class AuthRepository {
       await _profiles.ensureProfile(
         result.user!,
         registrationName: name.trim(),
+        registrationMobileNumber: phone,
       );
     } catch (_) {
       await _auth.signOut();
