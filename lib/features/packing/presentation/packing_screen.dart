@@ -214,7 +214,7 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
                   kicker: 'THE FIELD KIT',
                   description:
                       'Check what is packed, what is left, and who is coming.',
-                  photo: 'sigiriya-view.jpg',
+                  photo: 'packing-knuckles-camp.jpg',
                 ),
                 const SizedBox(height: 16),
                 TextField(

@@ -408,6 +408,21 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('Packing overview uses its own Knuckles camping photo', (
+    tester,
+  ) async {
+    await launch(tester);
+    expect(
+      find.image(const AssetImage('assets/images/packing-knuckles-camp.jpg')),
+      findsOneWidget,
+    );
+    expect(
+      find.image(const AssetImage('assets/images/sigiriya-view.jpg')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'main packing lists open on tap, drag, swipe edit and confirm deletion',
     (tester) async {
