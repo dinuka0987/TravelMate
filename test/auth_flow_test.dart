@@ -113,8 +113,18 @@ void main() {
     guide.completed = false;
     await launch(tester);
     expect(find.text('Explore the World'), findsOneWidget);
-    for (var page = 1; page < 5; page++) {
-      await tap(tester, 'Next');
+    const covers = ['sigiriya', 'galle', 'train', 'together', 'falls'];
+    for (var page = 0; page < covers.length; page++) {
+      if (page > 0) await tap(tester, 'Next');
+      final cover = find.byKey(
+        ValueKey('assets/images/guide-${covers[page]}.jpg'),
+      );
+      expect(cover, findsOneWidget);
+      expect(tester.widget<Image>(cover).fit, BoxFit.cover);
+      expect(
+        tester.getSize(cover),
+        tester.view.physicalSize / tester.view.devicePixelRatio,
+      );
     }
     await tap(tester, 'Get Started');
     expect(guide.completed, isTrue);
@@ -125,6 +135,22 @@ void main() {
     expect(find.text('Create your account'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
   });
+
+  testWidgets(
+    'login uses the top of a tall phone rather than leaving a blank band',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 820);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await launch(tester);
+      final hero = tester.getRect(find.byKey(const ValueKey('auth_masthead')));
+      expect(hero.top, lessThan(45));
+      expect(hero.height, greaterThan(220));
+      expect(find.text('Log in').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'registration validates fields and waits for profile before opening Home',

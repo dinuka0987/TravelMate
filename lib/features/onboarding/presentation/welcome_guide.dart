@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -19,12 +20,14 @@ class _WelcomeGuideState extends State<WelcomeGuide> {
   int _page = 0;
   bool _saving = false;
 
+  bool _warmedPhotos = false;
+
   static const _photos = [
-    'ella-bridge',
-    'mirissa-coast',
-    'sigiriya-view',
-    'ella',
-    'mirissa',
+    'assets/images/guide-sigiriya.jpg',
+    'assets/images/guide-galle.jpg',
+    'assets/images/guide-train.jpg',
+    'assets/images/guide-together.jpg',
+    'assets/images/guide-falls.jpg',
   ];
   static const _steps = [
     (
@@ -65,6 +68,17 @@ class _WelcomeGuideState extends State<WelcomeGuide> {
       await widget.onComplete();
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_warmedPhotos) return;
+    _warmedPhotos = true;
+    // These bundled, resized images can be decoded before the user swipes.
+    for (final photo in _photos) {
+      unawaited(precacheImage(AssetImage(photo), context, onError: (_, _) {}));
     }
   }
 
@@ -112,11 +126,13 @@ class _WelcomeGuideState extends State<WelcomeGuide> {
                 children: [...previous, ?current],
               ),
               child: Image.asset(
-                'assets/images/${_photos[_page]}.jpg',
+                _photos[_page],
                 key: ValueKey(_photos[_page]),
                 fit: BoxFit.cover,
-                alignment: const Alignment(0, -.25),
+                alignment: const Alignment(0, -.22),
                 excludeFromSemantics: true,
+                errorBuilder: (context, error, stackTrace) =>
+                    const ColoredBox(color: Color(0xff16404a)),
               ),
             ),
             DecoratedBox(

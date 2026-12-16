@@ -101,12 +101,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final reset = _page == _AuthPage.reset;
     final colors = Theme.of(context).colorScheme;
     final enabled = ready && !busy;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final heroHeight = register || reset || keyboardOpen || !ready
+        ? 116.0
+        : (screenHeight * .32).clamp(136.0, 264.0);
     return Scaffold(
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: AutofillGroup(
@@ -117,6 +123,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _AuthMasthead(
+                        minHeight: heroHeight,
                         title: reset
                             ? 'Reset your password'
                             : register
@@ -366,75 +373,86 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 }
 
 class _AuthMasthead extends StatelessWidget {
-  const _AuthMasthead({required this.title, required this.eyebrow});
+  const _AuthMasthead({
+    required this.title,
+    required this.eyebrow,
+    required this.minHeight,
+  });
   final String title;
   final String eyebrow;
+  final double minHeight;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
+    key: const ValueKey('auth_masthead'),
     borderRadius: BorderRadius.circular(30),
-    child: Stack(
-      children: [
-        Positioned.fill(
-          child: Image.asset(
-            'assets/images/sigiriya-view.jpg',
-            fit: BoxFit.cover,
-            alignment: const Alignment(0, -.3),
-            excludeFromSemantics: true,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: minHeight),
+      child: Stack(
+        alignment: AlignmentDirectional.bottomStart,
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/sigiriya-view.jpg',
+              fit: BoxFit.cover,
+              alignment: const Alignment(0, -.3),
+              excludeFromSemantics: true,
+            ),
           ),
-        ),
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [Color(0x7509232c), Color(0xf009232c)],
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0x7509232c), Color(0xf009232c)],
+                ),
               ),
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(21, 24, 21, 22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const AppIcon(
-                    AppIcons.travel_explore,
-                    size: 20,
-                    color: Color(0xffe5fd62),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      eyebrow,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: const Color(0xffe5fd62),
-                        letterSpacing: 1.4,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(21, 24, 21, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const AppIcon(
+                      AppIcons.travel_explore,
+                      size: 20,
+                      color: Color(0xffe5fd62),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        eyebrow,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: const Color(0xffe5fd62),
+                              letterSpacing: 1.4,
+                            ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 39,
-                    height: 1,
-                    fontFamily: 'Instrument Serif',
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 39,
+                      height: 1,
+                      fontFamily: 'Instrument Serif',
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
