@@ -27,4 +27,5 @@ const bundledPhotoNames = <String, String>{
   'assets/images/guide-galle.jpg': 'Galle Fort lighthouse',
   'assets/images/guide-sigiriya.jpg': 'Sigiriya from Pidurangala',
   'assets/images/auth-mirissa-sunset.jpg': 'Sunset over Mirissa',
+  'assets/images/auth-mirissa-coast.jpg': 'Aerial view of Mirissa Beach',
 };
