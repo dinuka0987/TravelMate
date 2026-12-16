@@ -26,4 +26,5 @@ const bundledPhotoNames = <String, String>{
   'assets/images/guide-train.jpg': 'Train crossing Ella’s Nine Arch Bridge',
   'assets/images/guide-galle.jpg': 'Galle Fort lighthouse',
   'assets/images/guide-sigiriya.jpg': 'Sigiriya from Pidurangala',
+  'assets/images/auth-mirissa-sunset.jpg': 'Sunset over Mirissa',
 };

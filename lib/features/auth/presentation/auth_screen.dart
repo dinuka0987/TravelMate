@@ -423,10 +423,12 @@ class _AuthMasthead extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/images/sigiriya-view.jpg',
+              'assets/images/auth-mirissa-sunset.jpg',
               fit: BoxFit.cover,
-              alignment: const Alignment(0, -.3),
+              alignment: const Alignment(0, -.16),
               excludeFromSemantics: true,
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: Color(0xff073748)),
             ),
           ),
           const Positioned.fill(
