@@ -24,18 +24,25 @@ Widget placePhoto(Place place, {int index = 0}) => place.imageUrls.isNotEmpty
         place.assetPhotos[index],
         fit: BoxFit.cover,
         semanticLabel: 'Photo of ${place.name}',
+        errorBuilder: (_, _, _) =>
+            const Center(child: AppIcon(AppIcons.broken_image_outlined)),
       )
     : const AppIcon(AppIcons.landscape_outlined);
 
 void openPlace(BuildContext context, Place place) => showModalBottomSheet<void>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   showDragHandle: false,
   clipBehavior: Clip.antiAlias,
   useSafeArea: true,
   builder: (context) => FractionallySizedBox(
     heightFactor: 0.85,
-    child: PlaceDetails(place: place),
+    child: ScaffoldMessenger(
+      child: Scaffold(
+        body: SafeArea(top: false, child: PlaceDetails(place: place)),
+      ),
+    ),
   ),
 );
 
@@ -120,114 +127,138 @@ class _PlaceDetailsState extends ConsumerState<PlaceDetails> {
         ref.watch(savedIdsProvider).asData?.value.contains(place.id) ?? false;
     final visited =
         ref.watch(visitedIdsProvider).asData?.value.contains(place.id) ?? false;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final category =
+        placeCategories[normalizeCategory(place.category)] ?? place.category;
     return SingleChildScrollView(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: place.photoCount > 1
-                ? PageView.builder(
-                    key: const Key('place_photo_gallery'),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: place.photoCount,
-                    itemBuilder: (context, index) =>
-                        placePhoto(place, index: index),
-                  )
-                : placePhoto(place),
-          ),
+          if (place.photoCount > 0)
+            AspectRatio(
+              aspectRatio: 1.8,
+              child: place.photoCount > 1
+                  ? PageView.builder(
+                      key: const Key('place_photo_gallery'),
+                      itemCount: place.photoCount,
+                      itemBuilder: (context, index) =>
+                          placePhoto(place, index: index),
+                    )
+                  : placePhoto(place),
+            ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  place.name,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  category,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: colors.primary,
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Text(place.location),
-                const SizedBox(height: 8),
-                Text(
-                  placeCategories[normalizeCategory(place.category)] ??
-                      place.category,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  place.description,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 20),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: _getDirections,
-                      icon: const AppIcon(AppIcons.directions_outlined),
-                      label: const Text('Get directions'),
+                const SizedBox(height: 4),
+                Text(place.name, style: theme.textTheme.displaySmall),
+                if (place.location.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        AppIcon(
+                          AppIcons.add_location_alt_outlined,
+                          size: 18,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            place.location,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    if (website != null)
-                      OutlinedButton.icon(
-                        onPressed: () => _openLink(website),
-                        icon: const AppIcon(AppIcons.language),
-                        label: const Text('Official website'),
-                      ),
-                    if (canBook)
-                      FilledButton.icon(
-                        onPressed: () => _openLink(booking),
-                        icon: const AppIcon(AppIcons.calendar_month_outlined),
-                        label: const Text('Book'),
-                      ),
-                  ],
+                  ),
+                if (place.description.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Text(
+                      place.description,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: _getDirections,
+                  icon: const AppIcon(AppIcons.directions_outlined),
+                  label: const Text('Get directions'),
                 ),
+                if (website != null || place.id.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (place.id.isNotEmpty) ...[
+                          FilledButton.tonalIcon(
+                            onPressed: _busy
+                                ? null
+                                : () => _toggle(false, !saved),
+                            icon: AppIcon(
+                              saved
+                                  ? AppIcons.bookmark
+                                  : AppIcons.bookmark_border,
+                            ),
+                            label: Text(saved ? 'Saved' : 'Save place'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _busy
+                                ? null
+                                : () => _toggle(true, !visited),
+                            icon: const AppIcon(AppIcons.check_circle_outline),
+                            label: Text(
+                              visited ? 'Visited' : 'Mark as visited',
+                            ),
+                          ),
+                        ],
+                        if (website != null)
+                          OutlinedButton.icon(
+                            onPressed: () => _openLink(website),
+                            icon: const AppIcon(AppIcons.language),
+                            label: const Text('Official website'),
+                          ),
+                        if (canBook)
+                          FilledButton.tonalIcon(
+                            onPressed: () => _openLink(booking),
+                            icon: const AppIcon(
+                              AppIcons.calendar_month_outlined,
+                            ),
+                            label: const Text('Book'),
+                          ),
+                      ],
+                    ),
+                  ),
                 if (canBook)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text('Reservations open on ${booking.host}.'),
-                  ),
-                if (place.id.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: _busy
-                              ? null
-                              : () => _toggle(false, !saved),
-                          icon: AppIcon(
-                            saved
-                                ? AppIcons.bookmark
-                                : AppIcons.bookmark_border,
-                          ),
-                          label: Text(saved ? 'Saved' : 'Save place'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: _busy
-                              ? null
-                              : () => _toggle(true, !visited),
-                          icon: AppIcon(
-                            visited
-                                ? AppIcons.check_circle
-                                : AppIcons.check_circle_outline,
-                          ),
-                          label: Text(visited ? 'Visited' : 'Mark as visited'),
-                        ),
-                      ],
-                    ),
                   ),
                 if (place.latitude != null &&
                     place.longitude != null &&
                     place.latitude!.isFinite &&
                     place.longitude!.isFinite &&
                     place.latitude!.abs() <= 90 &&
-                    place.longitude!.abs() <= 180)
+                    place.longitude!.abs() <= 180) ...[
+                  const SizedBox(height: 12),
                   WeatherCard(
                     latitude: place.latitude!,
                     longitude: place.longitude!,
                   ),
+                ],
               ],
             ),
           ),

@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_colors.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/external_links.dart';
@@ -86,7 +89,10 @@ class _WeatherCardState extends ConsumerState<WeatherCard>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(currentWeatherProvider(location));
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tint = dark ? AppColors.darkBrand : AppColors.information;
     return Card(
+      color: dark ? AppColors.darkElevated : AppColors.informationBackground,
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -106,7 +112,8 @@ class _WeatherCardState extends ConsumerState<WeatherCard>
                   children: [
                     Text(
                       '${weather.temperature.round()}°C · ${weather.description}',
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(color: tint),
                     ),
                     Wrap(
                       spacing: 12,
@@ -132,9 +139,8 @@ class _WeatherCardState extends ConsumerState<WeatherCard>
                   padding: const EdgeInsets.only(top: 6, bottom: 2),
                   child: Text(
                     'Open-Meteo',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: tint),
                   ),
                 ),
               ),

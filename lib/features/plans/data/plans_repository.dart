@@ -28,6 +28,8 @@ class PlansRepository {
   final PackingSharing? sharing;
   CollectionReference<Map<String, dynamic>> _plans(String uid) =>
       db.collection('users').doc(uid).collection('travel_plans');
+  DocumentReference<Map<String, dynamic>> _packingList(String uid, String id) =>
+      db.collection('users').doc(uid).collection('packing_lists').doc(id);
   String newStopId() => db.collection('unused_ids').doc().id;
   Stream<List<TravelPlan>> watch(String uid) =>
       _plans(uid)
@@ -53,7 +55,8 @@ class PlansRepository {
   ) async {
     _details(title, notes);
     final document = _plans(uid).doc();
-    await document.set({
+    final batch = db.batch();
+    batch.set(document, {
       'title': title.trim(),
       'notes': notes.trim(),
       'departure': Timestamp.fromDate(departure),
@@ -61,6 +64,15 @@ class PlansRepository {
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    batch.set(_packingList(uid, document.id), {
+      'title': title.trim(),
+      'planId': document.id,
+      'participants': 1,
+      'deleting': false,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
     return document.id;
   }
 
@@ -72,11 +84,22 @@ class PlansRepository {
     String notes,
   ) async {
     _details(title, notes);
-    await _plans(uid).doc(id).update({
-      'title': title.trim(),
-      'notes': notes.trim(),
-      'departure': Timestamp.fromDate(departure),
-      'updatedAt': FieldValue.serverTimestamp(),
+    final list = _packingList(uid, id);
+    await db.runTransaction((tx) async {
+      final packing = (await tx.get(list)).data();
+      tx.update(_plans(uid).doc(id), {
+        'title': title.trim(),
+        'notes': notes.trim(),
+        'departure': Timestamp.fromDate(departure),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (packing?['planId'] == id) {
+        tx.update(list, {
+          'title': title.trim(),
+          'participants': (packing?['memberUids'] as List? ?? []).length + 1,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
     });
   }
 
@@ -214,15 +237,30 @@ class PlansRepository {
       });
   Future<void> delete(String uid, String id) async {
     final doc = _plans(uid).doc(id);
-    final data = (await doc.get(const GetOptions(source: Source.server)))
-        .data();
-    if ((data?['friendUids'] as List? ?? []).isNotEmpty) {
-      if (sharing == null) {
-        throw const FormatException('Sharing is unavailable. Please retry.');
+    final list = _packingList(uid, id);
+    final needsBackend = await db.runTransaction((tx) async {
+      final data = (await tx.get(doc)).data();
+      if (data == null) return false;
+      final packing = (await tx.get(list)).data();
+      final linked = packing?['planId'] == id;
+      if ((data['friendUids'] as List? ?? []).isNotEmpty ||
+          (linked && (packing?['memberUids'] as List? ?? []).isNotEmpty)) {
+        return true;
       }
-      await sharing!.send('delete', {'planId': id}, plan: true);
-    } else {
-      await doc.delete();
+      if (linked) {
+        tx.update(list, {
+          'planId': '',
+          'participants': 1,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      tx.delete(doc);
+      return false;
+    });
+    if (!needsBackend) return;
+    if (sharing == null) {
+      throw const FormatException('Sharing is unavailable. Please retry.');
     }
+    await sharing!.send('delete', {'planId': id}, plan: true);
   }
 }

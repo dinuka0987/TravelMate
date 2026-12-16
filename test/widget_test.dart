@@ -91,7 +91,11 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byTooltip('Open app guide'), findsNothing);
     expect(find.byTooltip('Settings'), findsNothing);
-    expect(find.text('Packing'), findsOneWidget);
+    final tabs = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(
+      tabs.destinations.cast<NavigationDestination>().map((tab) => tab.label),
+      ['Home', 'Plans', 'Map', 'Packing', 'Profile'],
+    );
     expect(find.text('Saved'), findsNothing);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
@@ -126,14 +130,22 @@ void main() {
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
+    tester.view.padding = const FakeViewPadding(top: 40, bottom: 24);
+    addTearDown(tester.view.resetPadding);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     preferences.completed = true;
     await launch(tester);
+    final bar = tester.getSize(find.byType(NavigationBar));
+    expect(bar.height, 64 + 24);
     final carousel = find.byKey(const Key('place_carousel'));
     expect(tester.widget<ListView>(carousel).scrollDirection, Axis.horizontal);
+    await tester.ensureVisible(carousel);
+    await tester.pumpAndSettle();
     await tester.drag(carousel, const Offset(-340, 0));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Mirissa Beach'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mirissa Beach'));
     await tester.pumpAndSettle();
@@ -146,6 +158,10 @@ void main() {
     expect(tester.widget<PageView>(gallery).scrollDirection, Axis.horizontal);
     final photoBounds = tester.getRect(gallery);
     final sheetBounds = tester.getRect(find.byType(BottomSheet));
+    final tabs = tester.getRect(
+      find.byType(NavigationBar, skipOffstage: false),
+    );
+    expect(sheetBounds.bottom, greaterThan(tabs.center.dy));
     expect(photoBounds.top, closeTo(sheetBounds.top, 1));
     expect(photoBounds.left, closeTo(sheetBounds.left, 1));
     expect(photoBounds.right, closeTo(sheetBounds.right, 1));

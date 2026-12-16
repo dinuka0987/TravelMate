@@ -7,11 +7,11 @@ automatic participant counts from added friends, optional travel-plan links, cus
 capacity quantities and packed checkboxes. Saved places remain in Profile.
 See [Packing lists](docs/PACKING.md).
 
-Packing lists can be shared by registered, verified TravelMate email. Friends
-edit the checklist and view the linked travel plan; the owner manages access.
+Packing lists can be shared with friends who verify their mobile number and
+enable discovery. Friends edit the checklist and view the linked travel plan.
 
-Plans have their own **Friends** button for direct view-only sharing by verified
-TravelMate email. Recipients find these under **Plans → Shared with you**.
+Plans have an **Add Friends** button for direct view-only sharing by mobile
+number. Recipients find these under **Plans → Shared with you**.
 
 Selected destinations show current weather in place details and Map, with
 automatic 15-minute refresh. The non-commercial

@@ -1,3 +1,5 @@
+import '../../../core/widgets/atlas_surfaces.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,33 +29,17 @@ class AddMapStopScreen extends ConsumerStatefulWidget {
 
 class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
   final form = GlobalKey<FormState>();
-  final stay = TextEditingController(text: '60');
   final notes = TextEditingController();
   String? selectedId, error, stopId;
-  bool busy = false, stayEdited = false;
-  bool initialStayApplied = false;
+  bool busy = false;
   @override
   void initState() {
     super.initState();
     selectedId = widget.initialPlanId;
-    final id = selectedId;
-    if (id != null) {
-      ref.listenManual(planProvider(id), (_, next) {
-        final plan = next.asData?.value;
-        if (plan != null &&
-            selectedId == id &&
-            !initialStayApplied &&
-            !stayEdited) {
-          initialStayApplied = true;
-          stay.text = plan.stops.isEmpty ? '0' : '60';
-        }
-      }, fireImmediately: true);
-    }
   }
 
   @override
   void dispose() {
-    stay.dispose();
     notes.dispose();
     super.dispose();
   }
@@ -61,7 +47,6 @@ class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
   void select(TravelPlan plan) => setState(() {
     selectedId = plan.id;
     error = null;
-    if (!stayEdited) stay.text = plan.stops.isEmpty ? '0' : '60';
   });
 
   Future<void> createPlan() async {
@@ -78,7 +63,6 @@ class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
     setState(() {
       selectedId = id;
       error = null;
-      if (!stayEdited) stay.text = '0';
     });
   }
 
@@ -113,7 +97,7 @@ class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
           latitude: location.latitude,
           longitude: location.longitude,
           placeId: location.placeId,
-          stayMinutes: int.parse(stay.text.trim()),
+          stayMinutes: plan.stops.isEmpty ? 0 : 60,
           notes: notes.text.trim(),
         ),
         isNew: true,
@@ -135,8 +119,8 @@ class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
     final plan = selected?.asData?.value;
     return PopScope(
       canPop: !busy,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Add to plan')),
+      child: AtlasPage(
+        appBar: AtlasAppBar(title: const Text('Add to plan')),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -145,12 +129,19 @@ class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  widget.location.name,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const AtlasIconTile(
+                    AppIcons.add_location_alt_outlined,
+                  ),
+                  title: Text(
+                    widget.location.name,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  subtitle: widget.location.address.isEmpty
+                      ? null
+                      : Text(widget.location.address),
                 ),
-                if (widget.location.address.isNotEmpty)
-                  Text(widget.location.address),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   onPressed: busy ? null : createPlan,
@@ -210,31 +201,12 @@ class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
-                    key: const Key('map-stop-stay'),
-                    controller: stay,
-                    enabled: !busy,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Visit time (minutes)',
-                    ),
-                    onChanged: (_) => stayEdited = true,
-                    validator: (value) {
-                      final number = int.tryParse(value?.trim() ?? '');
-                      return number == null || number < 0 || number > 10080
-                          ? 'Enter 0–10080 minutes.'
-                          : null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
                     key: const Key('map-stop-notes'),
                     controller: notes,
                     enabled: !busy,
                     maxLength: 1000,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Stop notes',
-                    ),
+                    decoration: const InputDecoration(labelText: 'Stop notes'),
                   ),
                   if (plan.stops.length >= TravelPlan.maxStops)
                     const Text(

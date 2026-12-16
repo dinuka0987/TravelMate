@@ -5,9 +5,10 @@ import {createRequire} from 'node:module';
 import {generateKeyPair,exportPKCS8} from 'jose';
 import {Firestore,timestamp} from '../src/firestore.mjs';
 import {createWorker} from '../src/index.mjs';
+import {planGrantPath} from '../src/packing_sharing.mjs';
 const require=createRequire(new URL('../../functions/package.json',import.meta.url));
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,getDoc,setDoc,updateDoc,serverTimestamp}=require('firebase/firestore');
+const {doc,deleteDoc,getDoc,setDoc,updateDoc,serverTimestamp}=require('firebase/firestore');
 const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getAuth}=require('firebase-admin/auth');
 const {getFirestore}=require('firebase-admin/firestore');
@@ -92,6 +93,58 @@ test('registered Firebase accounts share, edit in real Firestore, view linked pl
     assert.equal((await planCall('delete',{planId:next})).status,200);
     assert.equal(await db.get(`users/${ownerUid}/travel_plans/${next}`),null);
     assert.equal(await db.get(`users/${friendUid}/shared_plans/${ownerUid}_${next}`),null);
+
+    const phoneNumber='+16505550123';
+    const numberInput={listId:list,phoneNumber};
+    const discoveryPath=`users/${friendUid}/sharing_settings/phone`;
+    assert.equal((await call('share',numberInput)).status,503);
+    await db.transaction(async tx=>tx.set('app_config/public',{phoneSharingEnabled:true}));
+    assert.equal((await call('share',{listId:list,email:'friend@sharing.test'})).status,400);
+    assert.equal((await call('share',{...numberInput,email:'friend@sharing.test'})).status,400);
+    assert.equal((await call('share',numberInput)).status,404);
+    await assertFails(setDoc(doc(client,discoveryPath),{phoneNumber}));
+
+    // Link a number through Auth emulator SMS verification to the existing UID.
+    const authHost=`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}`;
+    const authRequest=async(method,body)=>{
+      const response=await fetch(`${authHost}/identitytoolkit.googleapis.com/v1/accounts:${method}?key=fake-key`,{
+        method:'POST',headers:{'Content-Type':'application/json','X-Firebase-Project-Id':project},
+        body:JSON.stringify(body),
+      });
+      const result=await response.json();
+      assert.equal(response.status,200,result.error?.message);
+      return result;
+    };
+    const login=await authRequest('signInWithPassword',{
+      email:'friend@sharing.test',password:'EmulatorOnly123!',returnSecureToken:true,
+    });
+    const {sessionInfo}=await authRequest('sendVerificationCode',{phoneNumber});
+    const codes=await fetch(`${authHost}/emulator/v1/projects/${project}/verificationCodes`).then(r=>r.json());
+    const code=codes.verificationCodes.find(entry=>entry.sessionInfo===sessionInfo).code;
+    const linked=await authRequest('signInWithPhoneNumber',{sessionInfo,code,idToken:login.idToken});
+    const identity=await adminAuth.verifyIdToken(linked.idToken);
+    assert.equal(identity.uid,friendUid);
+    assert.equal(identity.phone_number,phoneNumber);
+    assert.equal((await call('share',numberInput)).status,404);
+    const verified=rules.authenticatedContext(friendUid,{phone_number:identity.phone_number}).firestore();
+    await assertFails(setDoc(doc(verified,discoveryPath),{phoneNumber:'+16505550124'}));
+    await assertSucceeds(setDoc(doc(verified,discoveryPath),{phoneNumber}));
+    const owner=rules.authenticatedContext(ownerUid).firestore();
+    await assertFails(getDoc(doc(owner,discoveryPath)));
+    assert.equal((await call('share',numberInput,friendUid)).status,404);
+
+    assert.equal((await call('share',numberInput)).status,200);
+    assert.equal((await call('share',numberInput)).status,200);
+    assert.equal((await db.get(path)).participants,2);
+    assert.equal((await db.get(path+'/members/'+friendUid)).email,'');
+    assert.equal((await db.get(path+'/members/'+friendUid)).displayName,'Registered Friend');
+    assert.equal((await db.get(path+'/members/'+friendUid)).phoneNumber,undefined);
+    await assertSucceeds(getDoc(doc(verified,path)));
+    assert.equal((await planCall('share',{planId:plan,phoneNumber})).status,200);
+    assert.equal((await db.get(planGrantPath(ownerUid,plan,friendUid))).direct,true);
+    await assertSucceeds(deleteDoc(doc(verified,discoveryPath)));
+    assert.equal((await planCall('share',{planId:plan,phoneNumber})).status,404);
+    await assertSucceeds(getDoc(doc(verified,`users/${ownerUid}/travel_plans/${plan}`)));
   } finally { await rules.cleanup(); await deleteApp(adminApp); }
 });
 

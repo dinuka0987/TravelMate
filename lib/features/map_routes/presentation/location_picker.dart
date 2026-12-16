@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/friendly_error.dart';
 import '../../../core/widgets/app_icon.dart';
+import '../../../core/widgets/atlas_surfaces.dart';
 import '../../places/data/places_repository.dart';
 import '../../places/domain/place.dart';
 import '../../plans/data/trip_services.dart';
@@ -28,6 +29,7 @@ class MapSpot {
 Future<MapSpot?> pickMapLocation(BuildContext context, String title) =>
     showModalBottomSheet<MapSpot>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) => FractionallySizedBox(
@@ -121,7 +123,7 @@ class _LocationPickerState extends ConsumerState<_LocationPicker> {
             }),
             decoration: InputDecoration(
               labelText: 'Search places or addresses',
-              prefixIcon: const AppIcon(AppIcons.search),
+
               suffixIcon: IconButton(
                 tooltip: 'Search map',
                 onPressed: searching ? null : search,
@@ -144,8 +146,7 @@ class _LocationPickerState extends ConsumerState<_LocationPicker> {
                     onPressed: () => ref.invalidate(searchablePlacesProvider),
                     child: const Text('Retry TravelMate places'),
                   ),
-                if (places.isNotEmpty)
-                  const ListTile(title: Text('TravelMate places')),
+                if (places.isNotEmpty) const SectionLabel('TravelMate places'),
                 for (final place in places)
                   ListTile(
                     leading: const AppIcon(AppIcons.add_location_alt_outlined),
@@ -154,8 +155,7 @@ class _LocationPickerState extends ConsumerState<_LocationPicker> {
                     onTap: () =>
                         Navigator.pop(context, MapSpot.fromPlace(place)),
                   ),
-                if (results.isNotEmpty)
-                  const ListTile(title: Text('Map results')),
+                if (results.isNotEmpty) const SectionLabel('Map results'),
                 for (final result in results)
                   ListTile(
                     leading: const AppIcon(AppIcons.map_outlined),

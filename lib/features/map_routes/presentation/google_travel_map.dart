@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 
+import '../../../core/theme/app_colors.dart';
 import '../../plans/domain/travel_plan.dart';
 import '../data/native_map_place.dart';
 
@@ -16,12 +18,63 @@ final googleMapsEnabledProvider = Provider(
           defaultTargetPlatform == TargetPlatform.iOS),
 );
 
+// Google Maps' hue-only default markers cannot reproduce exact brand colors.
+final _pinIcons = Future.wait([
+  _paintPin(AppColors.evergreen),
+  _paintPin(AppColors.terracotta),
+]);
+
+Future<google.BitmapDescriptor> _paintPin(Color fill) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..scale(3);
+  final pin = Path()
+    ..moveTo(13, 35)
+    ..cubicTo(10, 29, 2, 23, 2, 13)
+    ..cubicTo(2, 7, 7, 2, 13, 2)
+    ..cubicTo(19, 2, 24, 7, 24, 13)
+    ..cubicTo(24, 23, 16, 29, 13, 35)
+    ..close();
+  canvas.drawPath(pin, Paint()..color = fill);
+  canvas.drawPath(
+    pin,
+    Paint()
+      ..color = AppColors.white
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke,
+  );
+  canvas.drawCircle(const Offset(13, 13), 4, Paint()..color = AppColors.white);
+  final picture = recorder.endRecording();
+  try {
+    final image = await picture.toImage(78, 108);
+    try {
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (png != null) {
+        return google.BitmapDescriptor.bytes(
+          png.buffer.asUint8List(),
+          width: 26,
+          height: 36,
+        );
+      }
+    } finally {
+      image.dispose();
+    }
+  } catch (_) {
+    // Keep a visible pin if the map platform cannot rasterize the bitmap.
+  } finally {
+    picture.dispose();
+  }
+  return _pinFallback(fill);
+}
+
+google.BitmapDescriptor _pinFallback(Color color) =>
+    google.BitmapDescriptor.defaultMarkerWithHue(HSLColor.fromColor(color).hue);
+
 class TravelMapPin {
-  const TravelMapPin(this.id, this.stop, {this.onTap, this.start = false});
+  const TravelMapPin(this.id, this.stop, {this.onTap, this.selected = false});
   final String id;
   final TripStop stop;
   final VoidCallback? onTap;
-  final bool start;
+  final bool selected;
 }
 
 class GoogleTravelMap extends StatefulWidget {
@@ -143,7 +196,15 @@ class _GoogleTravelMapState extends State<GoogleTravelMap> {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _pinIcons,
+    builder: (context, snapshot) => _map(context, snapshot.data),
+  );
+
+  Widget _map(
+    BuildContext context,
+    List<google.BitmapDescriptor>? icons,
+  ) => Listener(
     onPointerDown: (event) {
       pointerPosition = event.localPosition;
       pointerVersion++;
@@ -193,11 +254,11 @@ class _GoogleTravelMapState extends State<GoogleTravelMap> {
               title: pin.stop.name,
               snippet: pin.stop.address,
             ),
-            icon: google.BitmapDescriptor.defaultMarkerWithHue(
-              pin.start
-                  ? google.BitmapDescriptor.hueAzure
-                  : google.BitmapDescriptor.hueRed,
-            ),
+            icon:
+                icons?[pin.selected ? 1 : 0] ??
+                _pinFallback(
+                  pin.selected ? AppColors.terracotta : AppColors.evergreen,
+                ),
             onTap: pin.onTap,
           ),
       },
@@ -205,7 +266,7 @@ class _GoogleTravelMapState extends State<GoogleTravelMap> {
         if (widget.geometry.length >= 2)
           google.Polyline(
             polylineId: const google.PolylineId('driving-route'),
-            color: Theme.of(context).colorScheme.primary,
+            color: AppColors.evergreen,
             width: 5,
             points: widget.geometry
                 .map((p) => google.LatLng(p.latitude, p.longitude))

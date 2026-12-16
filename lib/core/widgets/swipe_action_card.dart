@@ -9,7 +9,7 @@ class SwipeActionCard extends StatefulWidget {
     required this.editBackground,
     required this.deleteBackground,
     required this.onEdit,
-    required this.onDelete,
+    this.onDelete,
     required this.child,
   });
 
@@ -17,7 +17,7 @@ class SwipeActionCard extends StatefulWidget {
   final bool enabled;
   final Widget editBackground, deleteBackground, child;
   final VoidCallback onEdit;
-  final Future<void> Function() onDelete;
+  final Future<void> Function()? onDelete;
 
   @override
   State<SwipeActionCard> createState() => _SwipeActionCardState();
@@ -50,9 +50,13 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
             ),
           Dismissible(
             key: widget.dismissibleKey,
-            direction: widget.enabled
+            direction: !widget.enabled
+                ? DismissDirection.none
+                : widget.onDelete != null
                 ? DismissDirection.horizontal
-                : DismissDirection.none,
+                : Directionality.of(context) == TextDirection.ltr
+                ? DismissDirection.startToEnd
+                : DismissDirection.endToStart,
             onUpdate: (details) {
               final active = details.progress > 0;
               final right = _swipeRight(details.direction);
@@ -68,7 +72,7 @@ class _SwipeActionCardState extends State<SwipeActionCard> {
                 if (_swipeRight(direction)) {
                   widget.onEdit();
                 } else {
-                  await widget.onDelete();
+                  await widget.onDelete?.call();
                 }
               }
               // Deletion comes from the repository; edit/cancel restores the card.

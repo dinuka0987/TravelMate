@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/detail_header.dart';
+import '../../../core/widgets/atlas_surfaces.dart';
 import '../../../core/widgets/swipe_action_card.dart';
 
 import '../../../core/services/backend_providers.dart';
@@ -14,6 +15,8 @@ import '../data/plans_repository.dart';
 import '../domain/travel_plan.dart';
 import 'plan_editor.dart';
 import '../../packing/presentation/packing_friends_screen.dart';
+import '../../packing/data/packing_repository.dart';
+import '../../packing/domain/packing_list.dart';
 
 class PlanDetailsScreen extends ConsumerStatefulWidget {
   const PlanDetailsScreen({super.key, required this.id});
@@ -151,6 +154,17 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
               ),
             );
           }
+          final linkedLists =
+              ref
+                  .watch(packingListsProvider)
+                  .asData
+                  ?.value
+                  .where((list) => list.planId == plan.id && !list.deleting)
+                  .toList() ??
+              const <PackingList>[];
+          final packingList =
+              linkedLists.where((list) => list.followsPlan).firstOrNull ??
+              linkedLists.firstOrNull;
           return ReorderableListView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
             buildDefaultDragHandles: false,
@@ -209,8 +223,12 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text('Departure: ${planDate(context, plan.departure)}'),
-                Text(
-                  '${plan.visitedCount} of ${plan.stops.length} visited · ${plan.progress}',
+                const SizedBox(height: 8),
+                TripProgress(
+                  done: plan.visitedCount,
+                  total: plan.stops.length,
+                  label:
+                      '${plan.visitedCount} of ${plan.stops.length} visited · ${plan.progress}',
                 ),
                 if (plan.notes.isNotEmpty)
                   Padding(
@@ -232,6 +250,13 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
                       icon: const AppIcon(AppIcons.map_outlined),
                       label: const Text('View route map'),
                     ),
+                    if (packingList != null)
+                      OutlinedButton(
+                        onPressed: () => context.go(
+                          '/packing/${Uri.encodeComponent(packingList.id)}',
+                        ),
+                        child: const Text('View packing list'),
+                      ),
                     FilledButton.icon(
                       onPressed:
                           _busy || plan.stops.length >= TravelPlan.maxStops

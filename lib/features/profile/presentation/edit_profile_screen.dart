@@ -1,6 +1,9 @@
+import '../../../core/widgets/atlas_surfaces.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,6 +16,7 @@ import '../../../core/utils/friendly_error.dart';
 import '../../../core/widgets/storage_photo.dart';
 import '../data/profile_repository.dart';
 import '../domain/user_profile.dart';
+import 'phone_discovery_screen.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key, required this.profile});
@@ -126,33 +130,35 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return PopScope(
       canPop: !_busy,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Edit profile')),
+      child: AtlasPage(
+        appBar: AtlasAppBar(title: const Text('Edit profile')),
         body: ListView(
           padding: const EdgeInsets.all(20),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
-            Center(
-              child: SizedBox(
-                width: 100,
-                height: 100,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(child: ClipOval(child: _photo())),
-                    Positioned(
-                      right: -8,
-                      bottom: -8,
-                      child: IconButton.filledTonal(
-                        key: const Key('edit_profile_photo'),
-                        tooltip: uploadsReady
-                            ? 'Change profile photo'
-                            : 'Photo uploads unavailable',
-                        onPressed: _busy || !uploadsReady ? null : _pick,
-                        icon: const AppIcon(AppIcons.photo_camera_outlined),
+            AtlasPanel(
+              child: Center(
+                child: SizedBox(
+                  width: 100,
+                  height: 100,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned.fill(child: ClipOval(child: _photo())),
+                      Positioned(
+                        right: -8,
+                        bottom: -8,
+                        child: IconButton.filledTonal(
+                          key: const Key('edit_profile_photo'),
+                          tooltip: uploadsReady
+                              ? 'Change profile photo'
+                              : 'Photo uploads unavailable',
+                          onPressed: _busy || !uploadsReady ? null : _pick,
+                          icon: const AppIcon(AppIcons.photo_camera_outlined),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -193,6 +199,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
                     hintText: 'Not added',
+                    filled: false,
+                    enabledBorder: InputBorder.none,
                     isDense: true,
                     contentPadding: EdgeInsets.zero,
                     counterText: '',
@@ -202,6 +210,27 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
               ),
             ),
+            if (!kIsWeb &&
+                (defaultTargetPlatform == TargetPlatform.android ||
+                    defaultTargetPlatform == TargetPlatform.iOS) &&
+                ref.watch(phoneSharingEnabledProvider))
+              OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () {
+                        final uid = ref.read(currentUidProvider);
+                        if (uid == null) return;
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => PhoneDiscoveryScreen(
+                              uid: uid,
+                              number: _mobile.text,
+                            ),
+                          ),
+                        );
+                      },
+                child: const Text('Mobile discovery'),
+              ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),

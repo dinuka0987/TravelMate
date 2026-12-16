@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/app_icon.dart';
+import '../../../core/widgets/atlas_surfaces.dart';
+import '../../../core/theme/app_colors.dart';
 
 class WelcomeGuide extends StatefulWidget {
   const WelcomeGuide({super.key, required this.onComplete});
@@ -16,6 +18,13 @@ class _WelcomeGuideState extends State<WelcomeGuide> {
   int _page = 0;
   bool _saving = false;
 
+  static const _photos = [
+    'mirissa-coast',
+    'ella-bridge',
+    'sigiriya-view',
+    'ella',
+    'mirissa',
+  ];
   static const _steps = [
     (
       icon: AppIcons.explore_outlined,
@@ -85,45 +94,70 @@ class _WelcomeGuideState extends State<WelcomeGuide> {
                 onPageChanged: (page) => setState(() => _page = page),
                 itemBuilder: (context, index) {
                   final step = _steps[index];
-                  return Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(28),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircleAvatar(
-                            radius: 64,
-                            backgroundColor: colors.primaryContainer,
-                            child: AppIcon(
-                              step.icon,
-                              size: 64,
-                              color: colors.onPrimaryContainer,
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 8,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AtlasPanel(
+                          photo: Image.asset(
+                            'assets/images/${_photos[index]}.jpg',
+                            fit: BoxFit.cover,
+                          ),
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: (MediaQuery.sizeOf(context).height * .35)
+                                .clamp(94, 280),
+                            child: Align(
+                              alignment: Alignment.bottomLeft,
+                              child: Row(
+                                children: [
+                                  AppIcon(
+                                    step.icon,
+                                    color: AppColors.sand,
+                                    size: 24,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      step.label,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge
+                                          ?.copyWith(color: AppColors.white),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 32),
-                          Text(
-                            step.label,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelLarge
-                                ?.copyWith(color: colors.primary),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            step.title,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            step.text,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyLarge,
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          step.title,
+                          style: Theme.of(context).textTheme.displaySmall,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          step.text,
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ],
                     ),
                   );
                 },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 6),
+              child: LinearProgressIndicator(
+                value: (_page + 1) / _steps.length,
+                minHeight: 4,
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
             Text(
@@ -139,31 +173,38 @@ class _WelcomeGuideState extends State<WelcomeGuide> {
                       onPressed: _saving
                           ? null
                           : () => _controller.previousPage(
-                              duration: const Duration(milliseconds: 250),
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? const Duration(milliseconds: 1)
+                                  : const Duration(milliseconds: 250),
                               curve: Curves.easeOut,
                             ),
                       child: const Text('Back'),
                     ),
-                  const Spacer(),
-                  FilledButton(
-                    onPressed: _saving
-                        ? null
-                        : () {
-                            if (_page == _steps.length - 1) {
-                              _finish();
-                            } else {
-                              _controller.nextPage(
-                                duration: const Duration(milliseconds: 250),
-                                curve: Curves.easeOut,
-                              );
-                            }
-                          },
-                    child: Text(
-                      _saving
-                          ? 'Opening…'
-                          : _page == _steps.length - 1
-                          ? 'Get Started'
-                          : 'Next',
+                  if (_page > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _saving
+                          ? null
+                          : () {
+                              if (_page == _steps.length - 1) {
+                                _finish();
+                              } else {
+                                _controller.nextPage(
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                      ? const Duration(milliseconds: 1)
+                                      : const Duration(milliseconds: 250),
+                                  curve: Curves.easeOut,
+                                );
+                              }
+                            },
+                      child: Text(
+                        _saving
+                            ? 'Opening…'
+                            : _page == _steps.length - 1
+                            ? 'Get Started'
+                            : 'Next',
+                      ),
                     ),
                   ),
                 ],

@@ -19,7 +19,9 @@ import 'package:travelmate/features/plans/data/trip_services.dart';
 import 'package:travelmate/features/plans/domain/travel_plan.dart';
 import 'package:travelmate/features/map_routes/presentation/map_screen.dart';
 import 'package:travelmate/features/map_routes/data/plan_route_provider.dart';
+import 'package:travelmate/features/packing/data/packing_repository.dart';
 import 'package:travelmate/features/packing/data/packing_sharing.dart';
+import 'package:travelmate/features/packing/domain/packing_list.dart';
 import 'package:travelmate/features/profile/data/profile_repository.dart';
 import 'package:travelmate/features/saved/data/travel_repository.dart';
 
@@ -242,12 +244,14 @@ void main() {
   late List<Map<String, dynamic>> sharingCalls;
   late PackingSharing sharing;
   late List<SharedPlanReference> shares;
+  PackingList? linkedPacking;
   TravelPlan? sharedPlan;
   setUp(() {
     repository = MemoryPlans();
     links = RecordingLinks();
     sharingCalls = [];
     shares = [];
+    linkedPacking = null;
     sharedPlan = null;
     sharing = PackingSharing(
       MockClient((request) async {
@@ -270,10 +274,19 @@ void main() {
       ProviderScope(
         overrides: [
           backendReadyProvider.overrideWithValue(true),
+          phoneSharingEnabledProvider.overrideWithValue(true),
           authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
           plansRepositoryProvider.overrideWithValue(repository),
           sharedPlansProvider.overrideWith((ref) => Stream.value(shares)),
           packingSharingProvider.overrideWithValue(sharing),
+          packingListsProvider.overrideWith(
+            (ref) => Stream.value([if (linkedPacking != null) linkedPacking!]),
+          ),
+          packingListProvider.overrideWith(
+            (ref, id) =>
+                Stream.value(linkedPacking?.id == id ? linkedPacking : null),
+          ),
+          packingItemsProvider.overrideWith((ref, id) => Stream.value([])),
           planMembersProvider.overrideWith(
             (ref, key) => Stream.value([
               {
@@ -428,7 +441,7 @@ void main() {
   );
 
   testWidgets(
-    'plan Friends section adds registered emails and removes direct access',
+    'plan Friends section adds verified mobile numbers and removes direct access',
     (tester) async {
       repository.plans['one'] = TravelPlan(
         id: 'one',
@@ -442,19 +455,16 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'Add Friends'), findsOneWidget);
       await tap(tester, 'Add Friends');
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Friends’ TravelMate emails'),
-        'friend@example.com',
+        find.widgetWithText(TextFormField, 'Friends’ mobile numbers'),
+        '0771234567',
       );
       await tap(tester, 'Add Friends');
       expect(sharingCalls.single, {
         'path': '/v1/plan-sharing/share',
         'planId': 'one',
-        'email': 'friend@example.com',
+        'phoneNumber': '+94771234567',
       });
-      expect(
-        find.text('Added 1 friend.'),
-        findsOneWidget,
-      );
+      expect(find.text('Added 1 friend.'), findsOneWidget);
       await tester.tap(find.byTooltip('Remove friend'));
       await tester.pumpAndSettle();
       await tap(tester, 'Remove');
@@ -463,6 +473,27 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('a plan and its packing list open each other', (tester) async {
+    repository.plans['trip'] = TravelPlan(
+      id: 'trip',
+      title: 'Weekend trip',
+      departure: DateTime.now(),
+    );
+    linkedPacking = const PackingList(
+      id: 'trip',
+      planId: 'trip',
+      title: 'Weekend trip',
+      participants: 1,
+    );
+    await launch(tester);
+    await tap(tester, 'Weekend trip');
+    await tap(tester, 'View packing list');
+    expect(find.text('Add item'), findsOneWidget);
+    expect(find.text('Weekend trip'), findsOneWidget);
+    await tap(tester, 'View travel plan');
+    expect(find.text('View route map'), findsOneWidget);
+  });
 
   testWidgets(
     'Plans discovers a directly shared plan with view-only route and leave action',
@@ -786,13 +817,7 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, 'Add to plan');
       expect(find.text('Selected: My trip'), findsOneWidget);
-      expect(
-        tester
-            .widget<TextFormField>(find.byKey(const Key('map-stop-stay')))
-            .controller!
-            .text,
-        '0',
-      );
+      expect(find.byKey(const Key('map-stop-stay')), findsNothing);
       await tester.enterText(
         find.byKey(const Key('map-stop-notes')),
         'Meet at the station',
@@ -840,7 +865,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.widget<OutlinedButton>(actions).child, isA<Text>());
-      expect(find.text('Explore'), findsOneWidget);
+      expect(
+        find.descendant(of: actions, matching: find.text('Explore')),
+        findsOneWidget,
+      );
       final card = find.byKey(const Key('stop_card_a'));
       expect(
         tester.getCenter(actions).dx,

@@ -115,19 +115,23 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AppIcon(
-                        AppIcons.travel_explore,
-                        size: 64,
-                        color: colors.primary,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: Image.asset(
+                          'assets/images/sigiriya-view.jpg',
+                          height: reset ? 92 : 132,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                        ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                       Text(
                         reset
                             ? 'Reset your password'
                             : register
                             ? 'Create your account'
                             : 'Welcome to TravelMate',
-                        textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 28),

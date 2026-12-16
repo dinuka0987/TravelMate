@@ -102,6 +102,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Choose travel plan'));
       await tester.pumpAndSettle();
+      final picker = tester.getRect(find.byType(BottomSheet));
+      final tabs = tester.getRect(
+        find.byType(NavigationBar, skipOffstage: false),
+      );
+      expect(picker.height, lessThan(320));
+      expect(picker.bottom, greaterThan(tabs.center.dy));
       await tester.tap(find.text('Weekend road trip'));
       await tester.pumpAndSettle();
       expect(

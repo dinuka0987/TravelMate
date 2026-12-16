@@ -1,3 +1,5 @@
+import '../../../core/widgets/atlas_surfaces.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/app_icon.dart';
@@ -108,10 +110,10 @@ class _AppGuideScreenState extends State<AppGuideScreen> {
       title: 'Create and manage packing lists',
       icon: AppIcons.check_circle_outline,
       steps: [
-        'Open Packing and tap New list. Enter a list name, optionally link a travel plan, and tap Save list.',
+        'Create a travel plan and TravelMate starts a packing list with the same name. Open it from Packing or use View packing list inside the plan.',
         'Tap a list card to open it. Use Search packing lists to find a list by its name or, for a shared list, the friend’s name.',
-        'Swipe your list card right to edit it, or left to delete it and its items after confirmation. Long-press and drag to change the order of your lists.',
-        'Tap View travel plan inside a linked list to open its journey. Changing a list’s link does not delete the travel plan.',
+        'Swipe right to edit a list. For an automatically linked list, this opens the plan editor. Long-press and drag to reorder your lists.',
+        'Tap View travel plan inside a linked list to open its journey. Deleting the plan keeps its packing list and items. Swipe left to delete a standalone packing list after confirmation.',
       ],
     ),
     (
@@ -131,9 +133,9 @@ class _AppGuideScreenState extends State<AppGuideScreen> {
       title: 'Add friends and share a trip',
       icon: AppIcons.people_outline,
       steps: [
-        'Open your travel plan or packing list and tap Add Friends. Friends need registered TravelMate accounts with verified emails.',
-        'Enter one or more email addresses, separated by commas or new lines, then tap Add Friends. Duplicate emails in the same entry are combined. Each plan or list can have up to 20 friends.',
-        'Friends on this trip shows the added friends’ names, emails and count for that particular plan or list. If an email fails, successful friends stay added and only failed emails remain for retry.',
+        'Open your travel plan or packing list and tap Add Friends. Friends need to verify their mobile number in Profile → Edit profile → Mobile discovery.',
+        'Tap Choose from contacts to select a saved name and phone number. Repeat to pick more contacts, or enter numbers manually. Tap Add Friends when ready. Each plan or list can have up to 20 friends.',
+        'Friends on this trip shows the added friends’ TravelMate names and count. If a number cannot be added, it stays on the screen for retry.',
         'A friend added to a travel plan can view its stops and route. A friend added to a packing list can edit its items and view its linked plan. Adding a friend to a plan does not add them to a packing list.',
         'Friends find received plans or lists under Shared with you in the relevant tab. They can leave a shared plan or list.',
         'To remove a friend, use Remove friend beside their name and confirm. Access granted through another shared packing list or plan is managed separately.',
@@ -176,8 +178,8 @@ class _AppGuideScreenState extends State<AppGuideScreen> {
       return _query.isEmpty ||
           _query.split(RegExp(r'\s+')).every(text.contains);
     }).toList();
-    return Scaffold(
-      appBar: AppBar(
+    return AtlasPage(
+      appBar: AtlasAppBar(
         title: const Text('App guide'),
         leading: IconButton(
           tooltip: 'Back',
@@ -225,7 +227,7 @@ class _AppGuideScreenState extends State<AppGuideScreen> {
               clipBehavior: Clip.antiAlias,
               child: ExpansionTile(
                 key: ValueKey('guide_${topic.id}_$_query'),
-                leading: AppIcon(topic.icon),
+                leading: AtlasIconTile(topic.icon),
                 title: Text(topic.title),
                 initiallyExpanded: _expanded[topic.id] ?? _query.isNotEmpty,
                 trailing: AppIcon(

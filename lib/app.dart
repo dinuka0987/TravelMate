@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
@@ -22,12 +23,15 @@ class TravelMateApp extends ConsumerWidget {
       darkTheme: travelMateTheme(Brightness.dark),
       themeMode: ref.watch(themeProvider),
       routerConfig: appRouter,
-      builder: (context, child) => Overlay.wrap(
-        child: FirstLaunchGate(
-          preferences: guidePreferences,
-          child: AuthenticationGate(
-            onAuthenticated: () => appRouter.go('/'),
-            child: child!,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: travelMateSystemOverlay(Theme.of(context).colorScheme),
+        child: Overlay.wrap(
+          child: FirstLaunchGate(
+            preferences: guidePreferences,
+            child: AuthenticationGate(
+              onAuthenticated: () => appRouter.go('/'),
+              child: child!,
+            ),
           ),
         ),
       ),

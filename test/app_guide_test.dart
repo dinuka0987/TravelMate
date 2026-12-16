@@ -49,7 +49,7 @@ void main() {
       await tester.enterText(search, 'share a trip');
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('separated by commas or new lines'),
+        find.textContaining('Choose from contacts'),
         findsOneWidget,
       );
       expect(

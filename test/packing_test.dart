@@ -268,7 +268,7 @@ void main() {
             final members = {...old.memberUids};
             if (input['operation'] == 'share') {
               members.add(
-                input['email'] == 'friend@example.com' ? 'friend' : 'buddy',
+                input['phoneNumber'] == '+94771234567' ? 'friend' : 'buddy',
               );
             } else if (input['operation'] == 'remove') {
               members.remove(input['friendUid']);
@@ -288,7 +288,7 @@ void main() {
             failSharing
                 ? {
                     'error': {
-                      'message': 'No registered, verified TravelMate account matches this email.',
+                      'message': 'No discoverable account matches this number.',
                     },
                   }
                 : {'shared': true},
@@ -344,6 +344,7 @@ void main() {
       ProviderScope(
         overrides: [
           backendReadyProvider.overrideWithValue(true),
+          phoneSharingEnabledProvider.overrideWithValue(true),
           authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
           currentUidProvider.overrideWithValue(actor),
           packingRepositoryProvider.overrideWithValue(repository),
@@ -610,7 +611,7 @@ void main() {
     },
   );
 
-  testWidgets('owner adds a friend by email and can revoke access', (
+  testWidgets('owner adds a friend by mobile number and can revoke access', (
     tester,
   ) async {
     repository.listsById['trip'] = const PackingList(
@@ -622,13 +623,10 @@ void main() {
     await launch(tester);
     await tap(tester, find.text('Friends trip'));
     await tap(tester, find.text('Add Friends'));
-    await tester.enterText(
-      field('Friends’ TravelMate emails'),
-      'another@example.com',
-    );
+    await tester.enterText(field('Friends’ mobile numbers'), '0771234568');
     await tap(tester, find.text('Add Friends'));
     expect(sharingCalls.single['operation'], 'share');
-    expect(sharingCalls.single['email'], 'another@example.com');
+    expect(sharingCalls.single['phoneNumber'], '+94771234568');
     expect(find.text('Registered Friend'), findsOneWidget);
     await tap(tester, find.byTooltip('Remove friend'));
     await tap(tester, find.text('Remove').last);
@@ -642,7 +640,7 @@ void main() {
   });
 
   testWidgets(
-    'sharing rejects an unavailable account without discarding email',
+    'sharing rejects an unavailable account and keeps the number for retry',
     (tester) async {
       repository.listsById['trip'] = const PackingList(
         id: 'trip',
@@ -652,24 +650,19 @@ void main() {
       await launch(tester);
       await tap(tester, find.text('Trip'));
       await tap(tester, find.text('Add Friends'));
-      await tester.enterText(
-        field('Friends’ TravelMate emails'),
-        'missing@example.com',
-      );
+      await tester.enterText(field('Friends’ mobile numbers'), '0771234568');
       failSharing = true;
       await tap(tester, find.text('Add Friends'));
       expect(
-        find.textContaining(
-          'No registered, verified TravelMate account matches this email.',
-        ),
+        find.textContaining('No discoverable account matches this number.'),
         findsOneWidget,
       );
       expect(
         tester
-            .widget<TextFormField>(field('Friends’ TravelMate emails'))
+            .widget<TextFormField>(field('Friends’ mobile numbers'))
             .controller!
             .text,
-        'missing@example.com',
+        '+94771234568',
       );
       expect(tester.takeException(), isNull);
     },
@@ -727,10 +720,14 @@ void main() {
         findsOneWidget,
       );
       expect(find.widgetWithText(NavigationDestination, 'Saved'), findsNothing);
-      await tap(tester, find.text('New list'));
-      await tester.enterText(field('List name'), 'Camping weekend');
-      expect(field('Participants'), findsNothing);
-      await tap(tester, find.text('Save list'));
+      expect(find.text('New list'), findsNothing);
+      repository.listsById['weekend'] = const PackingList(
+        id: 'weekend',
+        title: 'Camping weekend',
+        participants: 1,
+      );
+      repository.emit();
+      await tester.pumpAndSettle();
       await tap(tester, find.text('Camping weekend'));
       await tap(tester, find.text('Add item'));
       await tester.enterText(field('Item name'), 'Tents');
@@ -745,15 +742,9 @@ void main() {
       await tap(tester, find.text('Tents'));
       expect(find.text('1 of 1 packed'), findsOneWidget);
       await tap(tester, find.text('Add Friends'));
-      await tester.enterText(
-        field('Friends’ TravelMate emails'),
-        'friend@example.com',
-      );
+      await tester.enterText(field('Friends’ mobile numbers'), '0771234567');
       await tap(tester, find.text('Add Friends'));
-      await tester.enterText(
-        field('Friends’ TravelMate emails'),
-        'buddy@example.com',
-      );
+      await tester.enterText(field('Friends’ mobile numbers'), '0771234569');
       await tap(tester, find.text('Add Friends'));
       await tap(tester, find.byTooltip('Back'));
       expect(find.text('3 participants'), findsOneWidget);
@@ -789,7 +780,10 @@ void main() {
       await swipeItem(tester, 'Camping weekend');
       await tap(tester, find.text('Delete').last);
       expect(repository.listsById, isEmpty);
-      expect(find.text('No packing lists yet.'), findsOneWidget);
+      expect(
+        find.text('Create a travel plan to start a packing list.'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

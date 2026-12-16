@@ -1,5 +1,5 @@
-import {googleAccessToken} from './auth.mjs';
 import {timestamp} from './firestore.mjs';
+import {countFriendLookup,friendContact,friendMember,friendNotFound,lookupFriend} from './friend_lookup.mjs';
 
 export const sharedListId=(owner,list)=>`${owner}_${list}`;
 export const planGrantPath=(owner,plan,friend)=>`shared_plan_access/${owner}_${plan}_${friend}`;
@@ -8,18 +8,6 @@ const indexPath=(owner,list,friend)=>`users/${friend}/shared_packing_lists/${sha
 const validUid=value=>typeof value==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(value);
 const validId=value=>typeof value==='string'&&/^[A-Za-z0-9]{20}$/.test(value);
 
-export async function lookupPackingFriend(email,env,transport=fetch) {
-  const token=await googleAccessToken(env,transport);
-  const response=await transport(`https://identitytoolkit.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/accounts:lookup`,{
-    method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
-    body:JSON.stringify({email:[email]}),signal:AbortSignal.timeout(15000),
-  });
-  if(!response.ok)throw new Error('Account lookup unavailable.');
-  const account=(await response.json()).users?.[0];
-  return account && !account.disabled && account.emailVerified===true && validUid(account.localId)
-    && typeof account.email==='string' && account.email.toLowerCase()===email.toLowerCase()
-    ? {uid:account.localId,email:account.email} : null;
-}
 async function active(tx,uid,fail) {
   const [user,deleting]=await Promise.all([tx.get(`users/${uid}`),tx.get(`account_deletions/${uid}`)]);
   if(!user||deleting)fail(403,'failed-precondition','An active TravelMate account is required.');
@@ -40,25 +28,22 @@ function changeGrant(tx,cache,owner,plan,friend,list,add) {
   if(ids.size||direct)tx.set(path,{ownerUid:owner,friendUid:friend,planId:plan,listIds:[...ids],direct});
   else tx.delete(path);
 }
-export async function packingShareRequest(path,input,{db,uid,env,fail,lookup=lookupPackingFriend,transport}) {
+export async function packingShareRequest(path,input,{db,uid,env,fail,lookup=lookupFriend,transport}) {
   if(!input||typeof input!=='object'||Array.isArray(input)||!validId(input.listId))fail(400,'invalid-argument','Choose a valid packing list.');
-  const allowed=path.endsWith('/share')?['listId','email']:path.endsWith('/remove')?['ownerUid','listId','friendUid']:
+  const allowed=path.endsWith('/share')?['listId','email','phoneNumber']:path.endsWith('/remove')?['ownerUid','listId','friendUid']:
     path.endsWith('/update')?['listId','title','participants','planId']:['listId'];
   if(Object.keys(input).some(key=>!allowed.includes(key)))fail(400,'invalid-argument','Invalid sharing request.');
-  let friend;
+  let friend,contact;
   if(path.endsWith('/share')) {
-    if(typeof input.email!=='string'||input.email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim()))fail(400,'invalid-argument','Enter a valid email address.');
+    contact=friendContact(input,fail);
     await db.transaction(async tx=>{
       await active(tx,uid,fail);
       const source=await tx.get(listPath(uid,input.listId));
       if(!source||source.deleting)fail(404,'not-found','This packing list is no longer available.');
-      const counter=await tx.get(`sharing_limits/${uid}`),day=new Date().toISOString().slice(0,10);
-      const count=counter?.day===day?counter.count:0;
-      if(count>=100)fail(429,'resource-exhausted','Daily friend lookup limit reached.');
-      tx.set(`sharing_limits/${uid}`,{day,count:count+1});
+      await countFriendLookup(tx,uid,contact,fail);
     });
-    friend=await lookup(input.email.trim().toLowerCase(),env,transport);
-    if(!friend)fail(404,'not-found','No registered, verified TravelMate account matches this email.');
+    friend=await lookup(contact.value,env,transport,contact.field);
+    if(!friend)friendNotFound(contact,fail);
     if(friend.uid===uid)fail(400,'invalid-argument','You already own this list.');
   }
   const owner=path.endsWith('/remove')?input.ownerUid:uid;
@@ -82,7 +67,7 @@ export async function packingShareRequest(path,input,{db,uid,env,fail,lookup=loo
     }
     if(list.deleting)fail(409,'failed-precondition','This list is being deleted.');
     if(path.endsWith('/share')) {
-      const profile=await active(tx,friend.uid,fail);
+      const member=await friendMember(tx,friend,contact,fail);
       if(members.includes(friend.uid)) {
         if(list.participants!==members.length+1)tx.set(location,{...list,participants:members.length+1,updatedAt:timestamp()});
         return {shared:true};
@@ -91,14 +76,14 @@ export async function packingShareRequest(path,input,{db,uid,env,fail,lookup=loo
       if(list.planId&&!await tx.get(`users/${owner}/travel_plans/${list.planId}`))fail(409,'failed-precondition','Remove or replace the deleted linked plan before sharing.');
       const cache=await grants(tx,owner,'',list.planId,[friend.uid]);
       tx.set(location,{...list,memberUids:[...members,friend.uid],participants:members.length+2,updatedAt:timestamp()});
-      tx.set(`${location}/members/${friend.uid}`,{uid:friend.uid,email:friend.email,
-        displayName:typeof profile.displayName==='string'?profile.displayName:friend.email,joinedAt:timestamp()});
+      tx.set(`${location}/members/${friend.uid}`,member);
       tx.set(indexPath(owner,input.listId,friend.uid),{ownerUid:owner,listId:input.listId,
         ownerName:typeof actor.displayName==='string'?actor.displayName:'',createdAt:timestamp()});
       changeGrant(tx,cache,owner,list.planId,friend.uid,input.listId,true);
       return {shared:true};
     }
     if(path.endsWith('/update')) {
+      if(list.planId===input.listId)fail(409,'failed-precondition','Edit the travel plan to update this packing list.');
       if(typeof input.title!=='string'||!input.title.trim()||input.title.trim().length>80||
         !(input.planId===''||validId(input.planId)))fail(400,'invalid-argument','Check the name, participants and linked plan.');
       if(input.planId&&!await tx.get(`users/${owner}/travel_plans/${input.planId}`))fail(404,'not-found','Choose one of your existing travel plans.');
@@ -111,6 +96,7 @@ export async function packingShareRequest(path,input,{db,uid,env,fail,lookup=loo
       return {updated:true};
     }
     if(path.endsWith('/begin-delete')) {
+      if(list.planId===input.listId)fail(409,'failed-precondition','This packing list belongs to an active travel plan.');
       const cache=await grants(tx,owner,list.planId,'',members);
       for(const target of members) {
         tx.delete(`${location}/members/${target}`);

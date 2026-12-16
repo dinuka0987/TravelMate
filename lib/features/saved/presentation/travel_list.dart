@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/friendly_error.dart';
 import '../../../core/widgets/account_gate.dart';
+import '../../../core/widgets/atlas_surfaces.dart';
 import '../../places/domain/place.dart';
 import '../../places/presentation/place_details.dart';
 import '../data/travel_repository.dart';
@@ -49,9 +50,8 @@ class _TravelContent extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text(
-                  visited ? 'Visited places' : 'Saved places',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                SectionLabel(
+                  '${places.length} ${places.length == 1 ? 'place' : 'places'}',
                 ),
                 const SizedBox(height: 16),
                 for (final Place place in places)
@@ -67,7 +67,7 @@ class _TravelContent extends ConsumerWidget {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              SizedBox(width: 88, child: placePhoto(place)),
+                              SizedBox(width: 100, child: placePhoto(place)),
                               Expanded(
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),

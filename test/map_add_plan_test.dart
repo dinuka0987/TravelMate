@@ -102,7 +102,7 @@ void main() {
       expect(find.text('Kandy Lake'), findsWidgets);
       await tap(tester, find.text('Add to plan'));
       await tap(tester, find.byKey(const ValueKey('choose-plan-weekend')));
-      await tester.enterText(find.byKey(const Key('map-stop-stay')), '90');
+      expect(find.text('Visit time (minutes)'), findsNothing);
       await tester.enterText(
         find.byKey(const Key('map-stop-notes')),
         'Evening walk',
@@ -114,10 +114,15 @@ void main() {
       expect(stops.last.name, 'Kandy Lake');
       expect(stops.last.latitude, 7.29);
       expect(stops.last.longitude, 80.64);
-      expect(stops.last.stayMinutes, 90);
+      expect(stops.last.stayMinutes, 60);
       expect(stops.last.notes, 'Evening walk');
       expect(stops.last.id.length, 20);
       expect(find.text('Added to Weekend trip'), findsOneWidget);
+      expect(find.text('View plan'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text('Added to Weekend trip'), findsNothing);
+      expect(find.text('View plan'), findsNothing);
       expect(find.byType(MapScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -134,13 +139,7 @@ void main() {
       );
       await tap(tester, find.text('Save plan'));
       expect(find.text('Selected: Lake getaway'), findsOneWidget);
-      expect(
-        tester
-            .widget<TextFormField>(find.byKey(const Key('map-stop-stay')))
-            .controller!
-            .text,
-        '0',
-      );
+      expect(find.byKey(const Key('map-stop-stay')), findsNothing);
       await tap(tester, find.text('Add as starting point'));
       expect(plans.plans.values.single.stops.single.name, 'Kandy Lake');
       expect(plans.plans.values.single.stops.single.stayMinutes, 0);

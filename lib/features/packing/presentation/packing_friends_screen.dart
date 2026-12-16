@@ -1,9 +1,14 @@
+import '../../../core/widgets/atlas_surfaces.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/friendly_error.dart';
+import '../../../core/utils/mobile_number.dart';
+import '../../../core/services/backend_providers.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../data/packing_sharing.dart';
+import '../data/phone_contacts.dart';
 
 class PackingFriendsScreen extends ConsumerStatefulWidget {
   const PackingFriendsScreen({
@@ -20,15 +25,17 @@ class PackingFriendsScreen extends ConsumerStatefulWidget {
 }
 
 class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
-  final email = TextEditingController();
+  final phones = TextEditingController();
+  final selectedContacts = <String, String>{};
   final form = GlobalKey<FormState>();
+  bool picking = false;
   bool busy = false;
   String? error;
   String? result;
   int total = 0, completed = 0;
   @override
   void dispose() {
-    email.dispose();
+    phones.dispose();
     super.dispose();
   }
 
@@ -51,31 +58,62 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
     }
   }
 
-  List<String> addresses(String value) => value
-      .split(RegExp(r'[,;\s]+'))
-      .where((address) => address.isNotEmpty)
-      .map((address) => address.toLowerCase())
-      .toSet()
+  Future<void> chooseContact() async {
+    if (busy || picking) return;
+    setState(() {
+      picking = true;
+      error = null;
+      result = null;
+    });
+    try {
+      final contact = await pickPhoneContact();
+      if (!mounted || contact == null) return;
+      final number = normalizeMobileNumber(contact.number);
+      if (number == null) {
+        throw const FormatException(
+          'This contact needs a mobile number with a country code.',
+        );
+      }
+      if (selectedContacts.length >= 20 &&
+          !selectedContacts.containsKey(number)) {
+        throw const FormatException('Add up to 20 friends at a time.');
+      }
+      setState(() => selectedContacts[number] = contact.name);
+    } catch (e) {
+      if (mounted) setState(() => error = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => picking = false);
+    }
+  }
+
+  List<String> phoneEntries(String value) => value
+      .split(RegExp(r'[,;\r\n]+'))
+      .map((number) => number.trim())
+      .where((number) => number.isNotEmpty)
       .toList();
 
-  String? validateEmails(String? value) {
-    final parsed = addresses(value ?? '');
-    if (parsed.isEmpty) return 'Enter at least one email address.';
-    if (parsed.length > 20) return 'Add up to 20 friends at a time.';
-    if (parsed.any(
-      (address) =>
-          address.length > 254 ||
-          !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(address),
-    )) {
-      return 'Enter valid email addresses, separated by commas or new lines.';
-    }
+  String? validatePhones(String? value) {
+    final entries = phoneEntries(value ?? '');
+    final numbers = entries.map(normalizeMobileNumber).toSet();
+    if (numbers.contains(null)) return 'Check the numbers and country codes.';
+    final all = {...numbers, ...selectedContacts.keys};
+    if (all.isEmpty) return 'Choose a contact or enter a mobile number.';
+    if (all.length > 20) return 'Add up to 20 friends at a time.';
     return null;
   }
 
   Future<void> addFriends() async {
-    if (busy || !form.currentState!.validate()) return;
+    if (busy ||
+        picking ||
+        !ref.read(phoneSharingEnabledProvider) ||
+        !form.currentState!.validate())
+      return;
     FocusScope.of(context).unfocus();
-    final pending = addresses(email.text);
+    final pending = {
+      ...selectedContacts.keys,
+      ...phoneEntries(phones.text)
+          .map((number) => normalizeMobileNumber(number)!),
+    };
     setState(() {
       busy = true;
       error = null;
@@ -85,15 +123,18 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
     });
     final failed = <String>[];
     final messages = <String>[];
-    for (final address in pending) {
+    for (final contact in pending) {
       try {
         await ref.read(packingSharingProvider).send('share', {
           widget.forPlan ? 'planId' : 'listId': widget.listId,
-          'email': address,
+          'phoneNumber': contact,
         }, plan: widget.forPlan);
       } catch (e) {
-        failed.add(address);
-        messages.add('$address: ${friendlyError(e)}');
+        failed.add(contact);
+        final name = selectedContacts[contact];
+        messages.add(
+          '${name == null || name.isEmpty ? contact : name}: ${friendlyError(e)}',
+        );
       }
       if (!mounted) return;
       setState(() => completed++);
@@ -101,7 +142,10 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
     if (!mounted) return;
     final added = pending.length - failed.length;
     setState(() {
-      email.text = failed.join(', ');
+      selectedContacts.removeWhere((number, _) => !failed.contains(number));
+      phones.text = failed
+          .where((number) => !selectedContacts.containsKey(number))
+          .join(', ');
       busy = false;
       total = 0;
       error = messages.isEmpty ? null : messages.join('\n');
@@ -112,160 +156,193 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !busy,
-    child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Friends'),
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: busy ? null : () => Navigator.pop(context),
-          icon: const AppIcon(AppIcons.arrow_back),
+  Widget build(BuildContext context) {
+    final phoneEnabled = ref.watch(phoneSharingEnabledProvider);
+    return PopScope(
+      canPop: !busy,
+      child: AtlasPage(
+        appBar: AtlasAppBar(
+          title: const Text('Friends'),
+          leading: IconButton(
+            tooltip: 'Back',
+            onPressed: busy ? null : () => Navigator.pop(context),
+            icon: const AppIcon(AppIcons.arrow_back),
+          ),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            FilledButton.tonalIcon(
+              onPressed: busy || picking ? null : chooseContact,
+              icon: const AppIcon(AppIcons.phone_outlined),
+              label: const Text('Choose from contacts'),
+            ),
+            for (final contact in selectedContacts.entries)
+              ListTile(
+                key: ValueKey(contact.key),
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  contact.value.isEmpty ? contact.key : contact.value,
+                ),
+                subtitle: contact.value.isEmpty ? null : Text(contact.key),
+                trailing: IconButton(
+                  tooltip: 'Remove selected contact',
+                  onPressed: busy || picking
+                      ? null
+                      : () => setState(
+                          () => selectedContacts.remove(contact.key),
+                        ),
+                  icon: const AppIcon(AppIcons.close),
+                ),
+              ),
+            if (!phoneEnabled)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: const Text(
+                  'Adding friends by mobile number is unavailable until phone verification is enabled.',
+                ),
+              ),
+            Form(
+              key: form,
+              child: TextFormField(
+                controller: phones,
+                enabled: !busy && !picking,
+                keyboardType: TextInputType.multiline,
+                minLines: 1,
+                maxLines: 4,
+                autocorrect: false,
+                decoration: const InputDecoration(
+                  labelText: 'Friends’ mobile numbers',
+                  hintText: '+94 77 123 4567',
+                  helperText: 'Separate numbers with commas or new lines.',
+                  helperMaxLines: 2,
+                ),
+                validator: validatePhones,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: busy || picking || !phoneEnabled ? null : addFriends,
+              icon: const AppIcon(AppIcons.person_outline),
+              label: Text(
+                busy
+                    ? (total > 0 ? 'Adding $completed of $total…' : 'Updating…')
+                    : 'Add Friends',
+              ),
+            ),
+            if (phoneEnabled)
+              const Text(
+                'Friends must verify their number and enable mobile discovery in their profile.',
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                widget.forPlan
+                    ? 'Registered, verified accounts · Plan viewing only · Up to 20 friends.'
+                    : 'Use a registered, verified account. Friends can edit packing items and view the linked travel plan. Up to 20 friends.',
+              ),
+            ),
+            if (result != null) Text(result!),
+            if (error != null)
+              Text(
+                error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ref
+                .watch(
+                  widget.forPlan
+                      ? planMembersProvider((
+                          ownerUid: widget.ownerUid,
+                          planId: widget.listId,
+                        ))
+                      : packingMembersProvider((
+                          ownerUid: widget.ownerUid,
+                          listId: widget.listId,
+                        )),
+                )
+                .when(
+                  loading: () => const LinearProgressIndicator(),
+                  error: (e, _) => TextButton(
+                    onPressed: () => widget.forPlan
+                        ? ref.invalidate(
+                            planMembersProvider((
+                              ownerUid: widget.ownerUid,
+                              planId: widget.listId,
+                            )),
+                          )
+                        : ref.invalidate(
+                            packingMembersProvider((
+                              ownerUid: widget.ownerUid,
+                              listId: widget.listId,
+                            )),
+                          ),
+                    child: const Text('Retry friends'),
+                  ),
+                  data: (members) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 16),
+                      SectionLabel('Friends on this trip (${members.length})'),
+                      if (members.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Text('No friends added yet.'),
+                        ),
+                      for (final member in members)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          key: ValueKey(member['uid']),
+                          title: Text(
+                            (member['displayName'] as String? ?? '')
+                                    .trim()
+                                    .isEmpty
+                                ? 'Traveler'
+                                : member['displayName'] as String,
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'Remove friend',
+                            icon: const AppIcon(AppIcons.close),
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    final confirmed = await showDialog<bool>(
+                                      context: context,
+                                      builder: (c) => AlertDialog(
+                                        title: const Text('Remove friend?'),
+                                        content: Text(
+                                          widget.forPlan
+                                              ? 'Direct access to this plan will be removed. Access through shared packing lists is managed separately.'
+                                              : 'Their access to this packing list and its linked plan will be removed. Other shared lists keep their own access.',
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(c, false),
+                                            child: const Text('Cancel'),
+                                          ),
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(c, true),
+                                            child: const Text('Remove'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (confirmed == true) {
+                                      await change('remove', {
+                                        'ownerUid': widget.ownerUid,
+                                        'friendUid': member['uid'],
+                                      });
+                                    }
+                                  },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+          ],
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Form(
-            key: form,
-            child: TextFormField(
-              controller: email,
-              enabled: !busy,
-              keyboardType: TextInputType.multiline,
-              minLines: 1,
-              maxLines: 4,
-              autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'Friends’ TravelMate emails',
-                hintText: 'friend1@example.com, friend2@example.com',
-                helperText: 'Separate emails with commas or new lines.',
-                helperMaxLines: 2,
-              ),
-              validator: validateEmails,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: busy ? null : addFriends,
-            icon: const AppIcon(AppIcons.person_outline),
-            label: Text(
-              busy
-                  ? (total > 0 ? 'Adding $completed of $total…' : 'Updating…')
-                  : 'Add Friends',
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              widget.forPlan
-                  ? 'Registered, verified accounts · Plan viewing only · Up to 20 friends.'
-                  : 'Use a registered, verified account. Friends can edit packing items and view the linked travel plan. Up to 20 friends.',
-            ),
-          ),
-          if (result != null) Text(result!),
-          if (error != null)
-            Text(
-              error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ref
-              .watch(
-                widget.forPlan
-                    ? planMembersProvider((
-                        ownerUid: widget.ownerUid,
-                        planId: widget.listId,
-                      ))
-                    : packingMembersProvider((
-                        ownerUid: widget.ownerUid,
-                        listId: widget.listId,
-                      )),
-              )
-              .when(
-                loading: () => const LinearProgressIndicator(),
-                error: (e, _) => TextButton(
-                  onPressed: () => widget.forPlan
-                      ? ref.invalidate(
-                          planMembersProvider((
-                            ownerUid: widget.ownerUid,
-                            planId: widget.listId,
-                          )),
-                        )
-                      : ref.invalidate(
-                          packingMembersProvider((
-                            ownerUid: widget.ownerUid,
-                            listId: widget.listId,
-                          )),
-                        ),
-                  child: const Text('Retry friends'),
-                ),
-                data: (members) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 16),
-                    Text(
-                      'Friends on this trip (${members.length})',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (members.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Text('No friends added yet.'),
-                      ),
-                    for (final member in members)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        key: ValueKey(member['uid']),
-                        title: Text(
-                          (member['displayName'] as String? ?? '')
-                                  .trim()
-                                  .isEmpty
-                              ? member['email'] as String
-                              : member['displayName'] as String,
-                        ),
-                        subtitle: Text(member['email'] as String),
-                        trailing: IconButton(
-                          tooltip: 'Remove friend',
-                          icon: const AppIcon(AppIcons.close),
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  final confirmed = await showDialog<bool>(
-                                    context: context,
-                                    builder: (c) => AlertDialog(
-                                      title: const Text('Remove friend?'),
-                                      content: Text(
-                                        widget.forPlan
-                                            ? 'Direct access to this plan will be removed. Access through shared packing lists is managed separately.'
-                                            : 'Their access to this packing list and its linked plan will be removed. Other shared lists keep their own access.',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(c, false),
-                                          child: const Text('Cancel'),
-                                        ),
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(c, true),
-                                          child: const Text('Remove'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                  if (confirmed == true) {
-                                    await change('remove', {
-                                      'ownerUid': widget.ownerUid,
-                                      'friendUid': member['uid'],
-                                    });
-                                  }
-                                },
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-        ],
-      ),
-    ),
-  );
+    );
+  }
 }

@@ -7,10 +7,14 @@ Search packing lists by list name or, for shared lists, the sharing friend's nam
 Filtering updates while typing, ignores letter case and follows live list changes.
 Clear packing search restores the full list. Search does not change stored data.
 
-Create a named list for each journey and optionally link an existing travel plan.
-Participant count is automatic: the owner plus the registered friends added to
-the packing list. There is no manual participant field. Linking is a reference only: deleting or renaming a travel
-plan does not delete a packing list. Edit the list to change or remove its link.
+Creating a travel plan saves a linked packing list with the same name in the
+same Firestore batch. Open it from **Packing** or **View packing list** inside
+the plan. Use **View travel plan** to go back. The list follows the plan's title.
+Deleting the plan detaches its packing list and keeps the checklist and any
+packing collaborators. Previously created standalone lists stay in Packing.
+
+Participant count is automatic and includes the owner and the registered
+friends added to the packing list.
 
 Each item has a name, category, quantity, calculation method, unit, optional notes
 and packed state. Categories cover camping, transport, lighting, food, snacks,
@@ -39,16 +43,11 @@ No public contributor identities are introduced.
 
 ## Friends and linked plans
 
-The owner opens Add Friends and adds a registered TravelMate email. The
-screen accepts multiple emails separated by commas, semicolons, spaces or new
-lines (duplicates are combined). Each account is checked through the existing
-sharing service. Successful additions remain if another email fails; only failed
-emails stay in the field for retry. Friends on this trip shows the live member
-count, account names and emails for this packing list. The trusted
-Cloudflare backend uses Firebase Authentication account lookup and requires a
-verified email, a non-disabled account and an active TravelMate profile. Missing
-or unverified accounts do not become placeholder members. No email messages are
-sent. Friends find the list in Packing → Shared with you.
+The owner opens **Add Friends** and selects a device contact or enters a mobile
+number. Friends find the list in **Packing → Shared with you**. The screen shows
+the saved contact name before adding and the TravelMate profile name once the
+friend joins the list. Successful additions remain if another number fails,
+so only failed entries need to be retried.
 
 The owner can add/remove up to 20 friends, change the linked plan and delete the
 list. Friends can edit items, packed state and list name. They
@@ -64,8 +63,8 @@ the next metadata save, sharing change or deletion. Packing checks use membershi
 count, including on legacy documents, so an old count cannot block item updates.
 Firestore rules reject manually inflated or reduced counts.
 
-Membership is bound to Firebase UIDs, not editable client email claims. Only the
-owner can read member names/emails in the private members collection. Friends
+Membership is bound to Firebase UIDs. Only the
+owner can read the private members collection. Friends
 see the owner's name through their private shared-list index. Direct client
 membership, index or plan-grant writes are rejected by Firestore rules. Shared
 data waits for a server-confirmed snapshot rather than replaying another account's
@@ -84,6 +83,43 @@ same grant document retains a `direct` flag, independently of packing-list IDs.
 Removing a packing share preserves direct plan access; removing a direct share
 preserves access supplied by another packing list. Direct shares appear under
 Plans → Shared with you. Both forms of sharing use real verified accounts.
+
+### Add friends by mobile number
+
+On Android or iOS, open **Profile → Edit profile → Mobile discovery** and
+verify the number. TravelMate links the number to the current Firebase account
+and enables discovery after verification. The editable profile contact number
+does not enable discovery. **Turn off discovery** prevents new phone lookups
+without removing access to trips already shared.
+
+In a plan or packing list, choose **Add Friends → Choose from contacts**. Select
+a saved number in the device's contact picker. The app reads the selected name
+and number without requesting access to the entire address book. Repeat to
+select more contacts, or enter numbers manually. Enter a number with its country
+code or use a local Sri Lankan mobile number. Separate multiple typed numbers
+with commas or new lines. Phone lookup uses Firebase Auth and
+the recipient's private discovery setting. Membership is stored by account ID,
+and phone-based shares do not copy the recipient's number or email into the
+trip. Saved device contact names are used only on the selection screen.
+
+For production setup:
+
+1. Deploy the updated Firestore rules and Cloudflare Worker using the commands
+   below. The Worker's existing Firebase Auth Viewer access supports this lookup.
+2. Enable **Phone** under Firebase Authentication → Sign-in method. Configure
+   the SMS region policy and the app verification setup for your platform. For
+   Android, add the SHA-1 and SHA-256 fingerprints for the builds you use. For
+   iOS, configure APNs and the reCAPTCHA callback as described in the
+   [Firebase phone authentication guide](https://firebase.google.com/docs/auth/flutter/phone-auth).
+3. Real verification SMS requires [Firebase Blaze](https://firebase.google.com/docs/auth/limits).
+   Screen and backend access default to off. After verification is ready,
+   set the boolean `phoneSharingEnabled` to `true` on the existing
+   Firestore `app_config/public` document. Preserve its other fields. This
+   switches the sharing API to mobile numbers. Existing shares remain accessible.
+
+The Auth and Firestore emulator integration test verifies linking a number to
+an existing user, enforcing opt-in, and sharing with that user by number without
+sending real SMS.
 
 `cloudflare/src/packing_sharing.mjs` implements share/remove/update/begin-delete.
 Friend lookup is limited to 100 attempts per owner per day. The existing service

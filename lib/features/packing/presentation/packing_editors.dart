@@ -1,3 +1,5 @@
+import '../../../core/widgets/atlas_surfaces.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,13 +13,10 @@ import '../domain/packing_list.dart';
 
 Future<void> editPackingList(
   BuildContext context, {
-  PackingList? list,
-  String? ownerUid,
+  required PackingList list,
 }) => Navigator.push<void>(
   context,
-  MaterialPageRoute(
-    builder: (_) => _ListEditor(list: list, ownerUid: ownerUid),
-  ),
+  MaterialPageRoute(builder: (_) => _ListEditor(list: list)),
 );
 Future<void> editPackingItem(
   BuildContext context,
@@ -32,18 +31,17 @@ Future<void> editPackingItem(
 );
 
 class _ListEditor extends ConsumerStatefulWidget {
-  const _ListEditor({this.list, this.ownerUid});
-  final PackingList? list;
-  final String? ownerUid;
+  const _ListEditor({required this.list});
+  final PackingList list;
   @override
   ConsumerState<_ListEditor> createState() => _ListEditorState();
 }
 
 class _ListEditorState extends ConsumerState<_ListEditor> {
   final form = GlobalKey<FormState>();
-  late final title = TextEditingController(text: widget.list?.title ?? '');
-  late String planId = widget.list?.planId ?? '';
-  String? id, error;
+  late final title = TextEditingController(text: widget.list.title);
+  late String planId = widget.list.planId;
+  String? error;
   bool busy = false;
   @override
   void dispose() {
@@ -64,25 +62,21 @@ class _ListEditorState extends ConsumerState<_ListEditor> {
     });
     try {
       final repository = ref.read(packingRepositoryProvider);
-      id ??= widget.list?.id ?? repository.newListId(uid);
-      if (widget.list != null &&
-          widget.list!.memberUids.isNotEmpty &&
-          (widget.ownerUid == null || widget.ownerUid == uid)) {
+      if (widget.list.memberUids.isNotEmpty) {
         await ref.read(packingSharingProvider).send('update', {
-          'listId': id!,
+          'listId': widget.list.id,
           'title': title.text,
           'planId': planId,
         });
       } else {
         await repository.saveList(
-          widget.ownerUid ?? uid,
+          uid,
           PackingList(
-            id: id!,
+            id: widget.list.id,
             title: title.text,
-            participants: (widget.list?.memberUids.length ?? 0) + 1,
+            participants: widget.list.memberUids.length + 1,
             planId: planId,
           ),
-          isNew: widget.list == null,
         );
       }
       if (mounted) Navigator.pop(context);
@@ -99,11 +93,9 @@ class _ListEditorState extends ConsumerState<_ListEditor> {
     final available = plans.asData?.value ?? [];
     return PopScope(
       canPop: !busy,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.list == null ? 'New packing list' : 'Edit packing list',
-          ),
+      child: AtlasPage(
+        appBar: AtlasAppBar(
+          title: const Text('Edit packing list'),
           leading: IconButton(
             onPressed: busy ? null : () => Navigator.pop(context),
             tooltip: 'Back',
@@ -128,38 +120,34 @@ class _ListEditorState extends ConsumerState<_ListEditor> {
                         : null,
                   ),
                   const SizedBox(height: 20),
-                  if (widget.ownerUid == null ||
-                      widget.ownerUid == ref.watch(currentUidProvider))
-                    DropdownButtonFormField<String>(
-                      initialValue: planId,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Travel plan',
+                  DropdownButtonFormField<String>(
+                    initialValue: planId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Travel plan'),
+                    items: [
+                      const DropdownMenuItem(
+                        value: '',
+                        child: Text('No linked plan'),
                       ),
-                      items: [
-                        const DropdownMenuItem(
-                          value: '',
-                          child: Text('No linked plan'),
+                      for (final plan in available)
+                        DropdownMenuItem(
+                          value: plan.id,
+                          child: Text(
+                            plan.title,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        for (final plan in available)
-                          DropdownMenuItem(
-                            value: plan.id,
-                            child: Text(
-                              plan.title,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        if (planId.isNotEmpty &&
-                            !available.any((p) => p.id == planId))
-                          DropdownMenuItem(
-                            value: planId,
-                            child: const Text('Previously linked plan'),
-                          ),
-                      ],
-                      onChanged: busy
-                          ? null
-                          : (v) => setState(() => planId = v ?? ''),
-                    ),
+                      if (planId.isNotEmpty &&
+                          !available.any((p) => p.id == planId))
+                        DropdownMenuItem(
+                          value: planId,
+                          child: const Text('Previously linked plan'),
+                        ),
+                    ],
+                    onChanged: busy
+                        ? null
+                        : (v) => setState(() => planId = v ?? ''),
+                  ),
                   if (plans.hasError)
                     TextButton(
                       onPressed: () => ref.invalidate(plansProvider),
@@ -252,8 +240,8 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
-    child: Scaffold(
-      appBar: AppBar(
+    child: AtlasPage(
+      appBar: AtlasAppBar(
         title: Text(
           widget.item == null ? 'Add packing item' : 'Edit packing item',
         ),
@@ -291,6 +279,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                   onChanged: busy ? null : (v) => setState(() => category = v!),
                 ),
                 const SizedBox(height: 16),
+                const SectionLabel('Amounts'),
                 DropdownButtonFormField<QuantityMode>(
                   initialValue: mode,
                   isExpanded: true,

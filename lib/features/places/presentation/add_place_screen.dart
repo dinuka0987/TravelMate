@@ -2,10 +2,13 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/widgets/app_icon.dart';
+import '../../../core/widgets/atlas_surfaces.dart';
 
 import '../../../core/utils/friendly_error.dart';
 import '../../../core/services/cloudinary_uploads.dart';
@@ -226,9 +229,15 @@ class _PlaceFormState extends ConsumerState<_PlaceForm> {
     child: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text(
-          'Share a travel place',
-          style: Theme.of(context).textTheme.headlineSmall,
+        AtlasPanel(
+          child: SizedBox(
+            width: double.infinity,
+            child: Text(
+              'Share a travel place',
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(color: AppColors.white),
+            ),
+          ),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -254,21 +263,13 @@ class _PlaceFormState extends ConsumerState<_PlaceForm> {
               : (value) => setState(() => _category = value!),
         ),
         const SizedBox(height: 16),
+        const SectionLabel('Location'),
         _input('address', 'Address', max: 200),
         _input('city', 'City / area', max: 80),
         _input('country', 'Country', max: 80),
-        _input(
-          'websiteUrl',
-          'Official website ',
-          max: 2048,
-          link: true,
-        ),
-        _input(
-          'bookingUrl',
-          'Official booking link',
-          max: 2048,
-          link: true,
-        ),
+        const SectionLabel('Reservations and links'),
+        _input('websiteUrl', 'Official website ', max: 2048, link: true),
+        _input('bookingUrl', 'Official booking link', max: 2048, link: true),
         const SizedBox(height: 12),
         _input('latitude', 'Latitude', coordinate: true),
         _input('longitude', 'Longitude', coordinate: true),

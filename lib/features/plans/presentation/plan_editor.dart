@@ -1,3 +1,5 @@
+import '../../../core/widgets/atlas_surfaces.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,8 +95,8 @@ class _PlanEditorState extends ConsumerState<PlanEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
+  Widget build(BuildContext context) => AtlasPage(
+    appBar: AtlasAppBar(
       title: Text(
         widget.plan == null ? 'Create travel plan' : 'Edit travel plan',
       ),
@@ -122,7 +124,7 @@ class _PlanEditorState extends ConsumerState<PlanEditor> {
                   : null,
             ),
             const SizedBox(height: 16),
-            OutlinedButton.icon(
+            FilledButton.tonalIcon(
               onPressed: _busy ? null : _date,
               icon: const AppIcon(AppIcons.calendar_today_outlined),
               label: Text('Departure: ${planDate(context, _departure)}'),

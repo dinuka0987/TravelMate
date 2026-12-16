@@ -44,3 +44,9 @@ final serverFeaturesReadyProvider = Provider<bool>(
           ?.value['serverFeaturesEnabled'] ==
       true,
 );
+
+final phoneSharingEnabledProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(backendFeaturesProvider).asData?.value['phoneSharingEnabled'] ==
+      true,
+);

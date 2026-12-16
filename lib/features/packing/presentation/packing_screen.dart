@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_colors.dart';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +10,7 @@ import '../../../core/services/backend_providers.dart';
 import '../../../core/utils/friendly_error.dart';
 import '../../../core/widgets/account_gate.dart';
 import '../../../core/widgets/app_icon.dart';
+import '../../../core/widgets/atlas_surfaces.dart';
 import '../../../core/widgets/detail_header.dart';
 import '../data/packing_repository.dart';
 import '../data/packing_sharing.dart';
@@ -14,6 +18,8 @@ import '../domain/packing_list.dart';
 import 'packing_editors.dart';
 import 'packing_friends_screen.dart';
 import '../../../core/widgets/swipe_action_card.dart';
+import '../../plans/data/plans_repository.dart';
+import '../../plans/presentation/plan_editor.dart';
 
 class PackingScreen extends ConsumerStatefulWidget {
   const PackingScreen({super.key});
@@ -120,7 +126,24 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
   }
 
   Widget listCard(PackingList list) {
-    void edit() => editPackingList(context, list: list);
+    void edit() {
+      if (!list.followsPlan) {
+        editPackingList(context, list: list);
+        return;
+      }
+      listAction((_, uid) async {
+        final plan = await ref.read(planProvider(list.planId).future);
+        if (!mounted) return;
+        if (plan == null)
+          throw const FormatException('This travel plan is unavailable.');
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PlanEditor(uid: uid, plan: plan),
+          ),
+        );
+      });
+    }
+
     final enabled = !busy && !list.deleting;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -130,7 +153,7 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
         editBackground: listBackground(true),
         deleteBackground: listBackground(false),
         onEdit: edit,
-        onDelete: () => deleteList(list),
+        onDelete: list.followsPlan ? null : () => deleteList(list),
         child: Card(
           key: Key('packing_list_${list.id}'),
           margin: EdgeInsets.zero,
@@ -141,12 +164,14 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
                 : {
                     const CustomSemanticsAction(label: 'Edit packing list'):
                         edit,
-                    const CustomSemanticsAction(
-                      label: 'Delete packing list',
-                    ): () =>
-                        deleteList(list),
+                    if (!list.followsPlan)
+                      const CustomSemanticsAction(
+                        label: 'Delete packing list',
+                      ): () =>
+                          deleteList(list),
                   },
             child: ListTile(
+              leading: const AtlasIconTile(AppIcons.backpack_outlined),
               title: Text(list.title),
               subtitle: Text(
                 list.deleting
@@ -175,22 +200,9 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 16,
-                  runSpacing: 8,
-                  children: [
-                    Text(
-                      'Packing',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    FilledButton.icon(
-                      onPressed: () => editPackingList(context),
-                      icon: const AppIcon(AppIcons.add),
-                      label: const Text('New list'),
-                    ),
-                  ],
+                Text(
+                  'Packing',
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -254,7 +266,7 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         lists.isEmpty && query.isEmpty
-                            ? 'No packing lists yet.'
+                            ? 'Create a travel plan to start a packing list.'
                             : 'No matching packing lists.',
                         textAlign: TextAlign.center,
                       ),
@@ -598,252 +610,293 @@ class _PackingDetailsScreenState extends ConsumerState<PackingDetailsScreen> {
           ? packingItemsProvider(widget.id)
           : sharedPackingItemsProvider((ownerUid: ownerUid, listId: widget.id)),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 12, 0),
-          child: DetailHeader(
-            title: list.title,
-            titleStyle: Theme.of(context).textTheme.titleLarge,
-            backTooltip: 'Back to Packing',
-            onBack: busy ? null : () => context.go('/packing'),
-            action: isOwner
-                ? FilledButton(
-                    onPressed: busy || list.deleting
-                        ? null
-                        : () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => PackingFriendsScreen(
-                                ownerUid: ownerUid,
-                                listId: list.id,
-                              ),
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 12, 0),
+                child: DetailHeader(
+                  title: list.title,
+                  titleStyle: Theme.of(context).textTheme.titleLarge,
+                  backTooltip: 'Back to Packing',
+                  onBack: busy ? null : () => context.go('/packing'),
+                  action: isOwner
+                      ? FilledButton(
+                          onPressed: busy || list.deleting
+                              ? null
+                              : () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => PackingFriendsScreen(
+                                      ownerUid: ownerUid,
+                                      listId: list.id,
+                                    ),
+                                  ),
+                                ),
+                          child: const Text('Add Friends'),
+                        )
+                      : null,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      list.participantLabel,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    if (list.planId.isNotEmpty)
+                      TextButton(
+                        onPressed: () => context.go(
+                          isOwner
+                              ? '/plans/${Uri.encodeComponent(list.planId)}'
+                              : '/shared-plan/${Uri.encodeComponent(ownerUid)}/${Uri.encodeComponent(list.id)}/${Uri.encodeComponent(list.planId)}',
+                        ),
+                        child: const Text('View travel plan'),
+                      ),
+                    FilledButton.icon(
+                      onPressed: busy || list.deleting
+                          ? null
+                          : () => editPackingItem(
+                              context,
+                              list.id,
+                              ownerUid: ownerUid,
+                            ),
+                      icon: const AppIcon(AppIcons.add),
+                      label: const Text('Add item'),
+                    ),
+                    if (!isOwner)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                final leave = await showDialog<bool>(
+                                  context: context,
+                                  builder: (c) => AlertDialog(
+                                    title: const Text('Leave shared list?'),
+                                    content: const Text(
+                                      'Your access to this list and its linked plan will be removed.',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(c, false),
+                                        child: const Text('Cancel'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(c, true),
+                                        child: const Text('Leave'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (leave != true || !mounted) return;
+                                await action(
+                                  (_, uid) => ref
+                                      .read(packingSharingProvider)
+                                      .send('remove', {
+                                        'ownerUid': ownerUid,
+                                        'listId': list.id,
+                                        'friendUid': ref.read(
+                                          currentUidProvider,
+                                        ),
+                                      }),
+                                  deleted: true,
+                                );
+                              },
+                        child: const Text('Leave list'),
+                      ),
+                  ],
+                ),
+              ),
+              if (busy) const LinearProgressIndicator(),
+              if (list.deleting)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.darkElevated
+                              : AppColors.warningBackground,
+                          border: Border(
+                            bottom: BorderSide(
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? AppColors.darkAccent
+                                  : AppColors.warning,
                             ),
                           ),
-                    child: const Text('Add Friends'),
-                  )
-                : null,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                list.participantLabel,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              if (list.planId.isNotEmpty)
-                TextButton(
-                  onPressed: () => context.go(
-                    isOwner
-                        ? '/plans/${Uri.encodeComponent(list.planId)}'
-                        : '/shared-plan/${Uri.encodeComponent(ownerUid)}/${Uri.encodeComponent(list.id)}/${Uri.encodeComponent(list.planId)}',
+                        ),
+                        child: Text(
+                          busy ? 'Deleting list…' : 'Deletion incomplete.',
+                        ),
+                      ),
+                      if (isOwner)
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () => action(
+                                  (r, uid) => r.deleteList(uid, list.id),
+                                  deleted: true,
+                                ),
+                          child: const Text('Finish deleting list'),
+                        ),
+                    ],
                   ),
-                  child: const Text('View travel plan'),
                 ),
-              FilledButton.icon(
-                onPressed: busy || list.deleting
-                    ? null
-                    : () =>
-                          editPackingItem(context, list.id, ownerUid: ownerUid),
-                icon: const AppIcon(AppIcons.add),
-                label: const Text('Add item'),
-              ),
-              if (!isOwner)
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final leave = await showDialog<bool>(
-                            context: context,
-                            builder: (c) => AlertDialog(
-                              title: const Text('Leave shared list?'),
-                              content: const Text(
-                                'Your access to this list and its linked plan will be removed.',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(c, false),
-                                  child: const Text('Cancel'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(c, true),
-                                  child: const Text('Leave'),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (leave != true || !mounted) return;
-                          await action(
-                            (_, uid) => ref.read(packingSharingProvider).send(
-                              'remove',
-                              {
-                                'ownerUid': ownerUid,
-                                'listId': list.id,
-                                'friendUid': ref.read(currentUidProvider),
-                              },
-                            ),
-                            deleted: true,
-                          );
-                        },
-                  child: const Text('Leave list'),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
             ],
           ),
         ),
-        if (busy) const LinearProgressIndicator(),
-        if (list.deleting)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Text(busy ? 'Deleting list…' : 'Deletion incomplete.'),
-                if (isOwner)
-                  TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => action(
-                            (r, uid) => r.deleteList(uid, list.id),
-                            deleted: true,
-                          ),
-                    child: const Text('Finish deleting list'),
-                  ),
-              ],
+        ...data.when<List<Widget>>(
+          loading: () => const [
+            SliverToBoxAdapter(
+              child: Center(child: CircularProgressIndicator()),
             ),
-          ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        Expanded(
-          child: data.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(friendlyError(e)),
-                  TextButton(
-                    onPressed: () => widget.ownerUid == null
-                        ? ref.invalidate(packingItemsProvider(widget.id))
-                        : ref.invalidate(
-                            sharedPackingItemsProvider((
-                              ownerUid: ownerUid,
-                              listId: widget.id,
-                            )),
-                          ),
-                    child: const Text('Retry items'),
-                  ),
-                ],
+          ],
+          error: (e, _) => [
+            SliverToBoxAdapter(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(friendlyError(e)),
+                    TextButton(
+                      onPressed: () => widget.ownerUid == null
+                          ? ref.invalidate(packingItemsProvider(widget.id))
+                          : ref.invalidate(
+                              sharedPackingItemsProvider((
+                                ownerUid: ownerUid,
+                                listId: widget.id,
+                              )),
+                            ),
+                      child: const Text('Retry items'),
+                    ),
+                  ],
+                ),
               ),
             ),
-            data: (items) {
-              final ordered = list.orderedItems(items);
-              final shown = ordered
-                  .where((i) => category == 'All' || i.category == category)
-                  .toList();
-              final count = items
-                  .where((i) => i.isPacked(list.participants))
-                  .length;
-              return CustomScrollView(
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text('$count of ${items.length} packed'),
+          ],
+          data: (items) {
+            final ordered = list.orderedItems(items);
+            final shown = ordered
+                .where((i) => category == 'All' || i.category == category)
+                .toList();
+            final count = items
+                .where((i) => i.isPacked(list.participants))
+                .length;
+            return [
+              PinnedHeaderSliver(
+                child: ColoredBox(
+                  color: Theme.of(context).colorScheme.surface,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 5,
+                    ),
+                    child: TripProgress(
+                      done: count,
+                      total: items.length,
+                      label: '$count of ${items.length} packed',
                     ),
                   ),
-                  SliverToBoxAdapter(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        children: [
-                          for (final value in [
-                            'All',
-                            ...PackingItem.categories,
-                          ])
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: ChoiceChip(
-                                label: Text(value),
-                                selected: category == value,
-                                onSelected: (_) =>
-                                    setState(() => category = value),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-                  if (shown.isEmpty)
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text('No items in this category.'),
-                      ),
-                    ),
-                  SliverReorderableList(
-                    itemCount: shown.length,
-                    onReorderItem: (oldIndex, newIndex) {
-                      if (busy || list.deleting || oldIndex == newIndex) return;
-                      final reordered = [...shown];
-                      reordered.insert(newIndex, reordered.removeAt(oldIndex));
-                      final visibleIds = shown.map((item) => item.id).toSet();
-                      var nextVisible = 0;
-                      final ids = [
-                        for (final item in ordered)
-                          visibleIds.contains(item.id)
-                              ? reordered[nextVisible++].id
-                              : item.id,
-                      ];
-                      action((r, uid) => r.reorderItems(uid, list.id, ids));
-                    },
-                    proxyDecorator: (child, index, animation) {
-                      final theme = Theme.of(context);
-                      return AnimatedBuilder(
-                        animation: animation,
-                        child: child,
-                        builder: (context, child) => Theme(
-                          data: theme.copyWith(
-                            cardTheme: theme.cardTheme.copyWith(
-                              elevation:
-                                  (theme.cardTheme.elevation ?? 1) +
-                                  5 *
-                                      Curves.easeInOut.transform(
-                                        animation.value,
-                                      ),
-                            ),
+                  child: Row(
+                    children: [
+                      for (final value in ['All', ...PackingItem.categories])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            label: Text(value),
+                            selected: category == value,
+                            onSelected: (_) => setState(() => category = value),
                           ),
-                          child: child!,
                         ),
-                      );
-                    },
-                    itemBuilder: (context, i) =>
-                        ReorderableDelayedDragStartListener(
-                          key: ValueKey(shown[i].id),
-                          index: i,
-                          enabled: !busy && !list.deleting,
-                          child: itemCard(list, shown[i]),
-                        ),
+                    ],
                   ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                ],
-              );
-            },
-          ),
+                ),
+              ),
+              if (shown.isEmpty)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text('No items in this category.'),
+                  ),
+                ),
+              SliverReorderableList(
+                itemCount: shown.length,
+                onReorderItem: (oldIndex, newIndex) {
+                  if (busy || list.deleting || oldIndex == newIndex) return;
+                  final reordered = [...shown];
+                  reordered.insert(newIndex, reordered.removeAt(oldIndex));
+                  final visibleIds = shown.map((item) => item.id).toSet();
+                  var nextVisible = 0;
+                  final ids = [
+                    for (final item in ordered)
+                      visibleIds.contains(item.id)
+                          ? reordered[nextVisible++].id
+                          : item.id,
+                  ];
+                  action((r, uid) => r.reorderItems(uid, list.id, ids));
+                },
+                proxyDecorator: (child, index, animation) {
+                  final theme = Theme.of(context);
+                  return AnimatedBuilder(
+                    animation: animation,
+                    child: child,
+                    builder: (context, child) => Theme(
+                      data: theme.copyWith(
+                        cardTheme: theme.cardTheme.copyWith(
+                          elevation:
+                              (theme.cardTheme.elevation ?? 1) +
+                              5 * Curves.easeInOut.transform(animation.value),
+                        ),
+                      ),
+                      child: child!,
+                    ),
+                  );
+                },
+                itemBuilder: (context, i) =>
+                    ReorderableDelayedDragStartListener(
+                      key: ValueKey(shown[i].id),
+                      index: i,
+                      enabled: !busy && !list.deleting,
+                      child: itemCard(list, shown[i]),
+                    ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+            ];
+          },
         ),
       ],
     );

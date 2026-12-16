@@ -11,6 +11,7 @@ class AppIconData {
 abstract final class AppIcons {
   static const home = AppIconData('home');
   static const home_outlined = AppIconData('home');
+  static const backpack_outlined = AppIconData('backpack');
   static const route_outlined = AppIconData('route');
   static const add_location_alt_outlined = AppIconData('pin-area');
   static const bookmark_border = AppIconData('bookmark');

@@ -85,16 +85,36 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt;
       // Account deletion is a trusted server operation.
       allow delete: if false;
+      match /sharing_settings/phone {
+        allow get: if activeUser(uid);
+        allow create, update: if activeUser(uid)
+          && get(/databases/$(database)/documents/app_config/public).data.phoneSharingEnabled == true
+          && request.resource.data.keys().hasOnly(['phoneNumber'])
+          && request.resource.data.phoneNumber is string
+          && request.resource.data.phoneNumber.matches('^[+][1-9][0-9]{6,14}$')
+          && request.resource.data.phoneNumber == request.auth.token.phone_number;
+        allow delete: if activeUser(uid);
+      }
       match /travel_plans/{planId} {
+        function packingPath() {
+          return /databases/$(database)/documents/users/$(uid)/packing_lists/$(planId);
+        }
+        function hasLinkedPacking() {
+          return exists(packingPath()) && get(packingPath()).data.planId == planId;
+        }
         allow read: if self(uid) || sharedPlanReader(uid, planId);
-        allow delete: if self(uid) && resource.data.get('friendUids', []).size() == 0;
+        allow delete: if self(uid) && resource.data.get('friendUids', []).size() == 0
+          && (!hasLinkedPacking() || (get(packingPath()).data.get('memberUids', []).size() == 0
+            && getAfter(packingPath()).data.planId == ''));
         allow create: if activeUser(uid) && request.resource.data.stops is list
           && request.resource.data.stops.size() == 0 && validTravelPlan()
           && request.resource.data.get('friendUids', []) == []
           && request.resource.data.createdAt == request.time;
         allow update: if activeUser(uid) && validTravelPlan()
           && request.resource.data.get('friendUids', []) == resource.data.get('friendUids', [])
-          && request.resource.data.createdAt == resource.data.createdAt;
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.title == resource.data.title || !hasLinkedPacking()
+            || getAfter(packingPath()).data.title == request.resource.data.title);
         match /members/{memberId} {
           allow read: if self(uid);
           allow write: if false;
@@ -108,6 +128,21 @@ service cloud.firestore {
         allow delete: if activeUser(uid);
       }
       match /packing_lists/{listId} {
+        function planPath() {
+          return /databases/$(database)/documents/users/$(uid)/travel_plans/$(listId);
+        }
+        function matchesPlanAfter() {
+          return !request.resource.data.deleting
+            && getAfter(planPath()).data.title == request.resource.data.title;
+        }
+        function preservesPlanLink() {
+          let d = request.resource.data;
+          return (resource.data.planId != listId && d.planId != listId)
+            || (resource.data.planId == listId
+              && !d.diff(resource.data).affectedKeys().hasAny(['title','planId','deleting']))
+            || (resource.data.planId == listId && d.planId == listId && matchesPlanAfter())
+            || (resource.data.planId == listId && d.planId == '' && !existsAfter(planPath()));
+        }
         function validList() {
           let d = request.resource.data;
           return d.keys().hasAll(['title','participants','planId','deleting','createdAt','updatedAt'])
@@ -125,8 +160,10 @@ service cloud.firestore {
         allow read: if self(uid) || packingEditor(uid, listId);
         allow create: if activeUser(uid) && validList()
           && request.resource.data.get('memberUids', []) == []
+          && (request.resource.data.planId != listId || matchesPlanAfter())
           && !request.resource.data.deleting && request.resource.data.createdAt == request.time;
         allow update: if (activeUser(uid) || packingEditor(uid, listId)) && validList()
+          && preservesPlanLink()
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.get('memberUids', []) == resource.data.get('memberUids', [])
           && (!resource.data.deleting || request.resource.data.deleting)

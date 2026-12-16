@@ -1,3 +1,5 @@
+import '../../../core/widgets/atlas_surfaces.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -132,8 +134,8 @@ class _StopEditorState extends ConsumerState<StopEditor> {
   @override
   Widget build(BuildContext context) {
     final places = ref.watch(placesProvider).asData?.value ?? <Place>[];
-    return Scaffold(
-      appBar: AppBar(
+    return AtlasPage(
+      appBar: AtlasAppBar(
         title: Text(widget.stop == null ? 'Add trip stop' : 'Edit trip stop'),
       ),
       body: SingleChildScrollView(

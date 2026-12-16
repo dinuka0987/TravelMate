@@ -2,7 +2,7 @@ const {test,before,after,beforeEach}=require('node:test');
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
-const {doc,setDoc,getDoc,getDocs,collection,updateDoc,deleteDoc,serverTimestamp,Timestamp}=require('firebase/firestore');
+const {doc,setDoc,getDoc,getDocs,collection,updateDoc,deleteDoc,serverTimestamp,Timestamp,writeBatch}=require('firebase/firestore');
 const enabled=!!process.env.FIRESTORE_EMULATOR_HOST;
 let env;
 const stop=(index=0)=>({id:String(index).padStart(20,'a'),name:'Ella',address:'Sri Lanka',
@@ -45,6 +45,41 @@ test('only owners can persist plan selection and bounded list order',{skip:!enab
   for(const other of [db('bob'),db()]) {
     await assertFails(updateDoc(doc(other,path),{selected:true,listOrder:1,updatedAt:serverTimestamp()}));
   }
+});
+
+test('trip and packing list are created and renamed together and packing survives trip deletion',{skip:!enabled},async()=>{
+  const alice=db('alice');
+  const trip=doc(alice,'users/alice/travel_plans/linked');
+  const packing=doc(alice,'users/alice/packing_lists/linked');
+  const created={title:'Weekend trip',planId:'linked',participants:1,deleting:false,
+    createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+  await assertFails(setDoc(packing,created));
+  const invalid=writeBatch(alice);
+  invalid.set(trip,plan());
+  invalid.set(packing,{...created,title:'Wrong trip'});
+  await assertFails(invalid.commit());
+  if((await getDoc(trip)).exists())throw new Error('Failed batch created a plan.');
+  const setup=writeBatch(alice);
+  setup.set(trip,plan());
+  setup.set(packing,created);
+  await assertSucceeds(setup.commit());
+
+  const renamed={title:'Coast weekend',updatedAt:serverTimestamp()};
+  await assertFails(updateDoc(trip,renamed));
+  await assertFails(updateDoc(packing,renamed));
+  await assertFails(updateDoc(packing,{planId:'',updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(packing,{deleting:true,updatedAt:serverTimestamp()}));
+  const rename=writeBatch(alice);
+  rename.update(trip,renamed);
+  rename.update(packing,renamed);
+  await assertSucceeds(rename.commit());
+  await assertFails(deleteDoc(trip));
+  const remove=writeBatch(alice);
+  remove.delete(trip);
+  remove.update(packing,{planId:'',updatedAt:serverTimestamp()});
+  await assertSucceeds(remove.commit());
+  if((await getDoc(trip)).exists()||(await getDoc(packing)).data().title!=='Coast weekend')
+    throw new Error('Packing list was not preserved after plan deletion.');
 });
 
 test('plans reject malformed stops, out-of-range coordinates, excess fields and immutable timestamps',{skip:!enabled},async()=>{

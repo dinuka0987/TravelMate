@@ -1,3 +1,5 @@
+import '../../../core/widgets/atlas_surfaces.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,52 +100,64 @@ class _ProfileContent extends ConsumerWidget {
                 ),
               );
             }
+            final savedCount = ref.watch(savedIdsProvider);
+            final visitedCount = ref.watch(visitedIdsProvider);
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Center(
-                  child: ClipOval(
-                    child: SizedBox(
-                      width: 100,
-                      height: 100,
-                      child: profile.photoPath.isNotEmpty
-                          ? StoragePhoto(
-                              path: profile.photoPath,
-                              label: 'Your profile photo',
-                            )
-                          : profile.googlePhotoUrl.isNotEmpty
-                          ? Image.network(
-                              profile.googlePhotoUrl,
-                              semanticLabel: 'Your profile photo',
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stack) =>
-                                  const AppIcon(AppIcons.person, size: 72),
-                            )
-                          : const AppIcon(AppIcons.person, size: 72),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 22,
+                    horizontal: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      children: [
+                        CircleAvatar(
+                          radius: 53,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerLow,
+                          child: ClipOval(
+                            child: SizedBox(
+                              width: 100,
+                              height: 100,
+                              child: profile.photoPath.isNotEmpty
+                                  ? StoragePhoto(
+                                      path: profile.photoPath,
+                                      label: 'Your profile photo',
+                                    )
+                                  : profile.googlePhotoUrl.isNotEmpty
+                                  ? Image.network(
+                                      profile.googlePhotoUrl,
+                                      semanticLabel: 'Your profile photo',
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stack) =>
+                                          const AppIcon(
+                                            AppIcons.person,
+                                            size: 72,
+                                          ),
+                                    )
+                                  : const AppIcon(AppIcons.person, size: 72),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          profile.name,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                      ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  profile.name,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 16),
-                ListTile(
-                  leading: const AppIcon(AppIcons.email_outlined),
-                  title: const Text('Email'),
-                  subtitle: Text(profile.email),
-                ),
-                ListTile(
-                  leading: const AppIcon(AppIcons.phone_outlined),
-                  title: const Text('Mobile number'),
-                  subtitle: Text(
-                    profile.mobileNumber.isEmpty
-                        ? 'Not added'
-                        : profile.mobileNumber,
-                  ),
-                ),
                 OutlinedButton(
                   onPressed: () => Navigator.push(
                     context,
@@ -153,34 +167,79 @@ class _ProfileContent extends ConsumerWidget {
                   ),
                   child: const Text('Edit profile'),
                 ),
-                const Divider(),
-                ListTile(
-                  leading: const AppIcon(AppIcons.bookmark_border),
-                  title: const Text('Saved places'),
-                  subtitle: _count(ref.watch(savedIdsProvider)),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (context) => Scaffold(
-                        appBar: AppBar(title: const Text('Saved places')),
-                        body: const TravelList(),
+                const SectionLabel('Contact details'),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const AtlasIconTile(AppIcons.email_outlined),
+                        title: const Text('Email'),
+                        subtitle: Text(profile.email),
                       ),
-                    ),
+                      ListTile(
+                        leading: const AtlasIconTile(AppIcons.phone_outlined),
+                        title: const Text('Mobile number'),
+                        subtitle: Text(
+                          profile.mobileNumber.isEmpty
+                              ? 'Not added'
+                              : profile.mobileNumber,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                ListTile(
-                  leading: const AppIcon(AppIcons.check_circle_outline),
-                  title: const Text('Visited places'),
-                  subtitle: _count(ref.watch(visitedIdsProvider)),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (context) => Scaffold(
-                        appBar: AppBar(title: const Text('Visited places')),
-                        body: const TravelList(visited: true),
+                const SectionLabel('Your places'),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final tiles = <Widget>[
+                      ListTile(
+                        leading: const AtlasIconTile(AppIcons.bookmark_border),
+                        title: const Text('Saved places'),
+                        subtitle: _count(savedCount),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (context) => AtlasPage(
+                              appBar: AtlasAppBar(
+                                title: const Text('Saved places'),
+                              ),
+                              body: const TravelList(),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                      ListTile(
+                        leading: const AtlasIconTile(
+                          AppIcons.check_circle_outline,
+                        ),
+                        title: const Text('Visited places'),
+                        subtitle: _count(visitedCount),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (context) => AtlasPage(
+                              appBar: AtlasAppBar(
+                                title: const Text('Visited places'),
+                              ),
+                              body: const TravelList(visited: true),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ];
+                    if (constraints.maxWidth < 320 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 18) {
+                      return Column(children: tiles);
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final tile in tiles)
+                          Expanded(child: Card(child: tile)),
+                      ],
+                    );
+                  },
                 ),
               ],
             );

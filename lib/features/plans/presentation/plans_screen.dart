@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/app_icon.dart';
+import '../../../core/widgets/atlas_surfaces.dart';
 
 import '../../../core/services/backend_providers.dart';
 import '../../../core/utils/friendly_error.dart';
@@ -89,7 +90,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
       builder: (c) => AlertDialog(
         title: const Text('Delete travel plan?'),
         content: Text(
-          'Delete "${plan.title}" and all its stops? This cannot be undone.',
+          'Delete "${plan.title}" and all its stops? Its packing list will stay in Packing.',
         ),
         actions: [
           TextButton(
@@ -161,6 +162,8 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
+                  const AtlasIconTile(AppIcons.event_note_outlined),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,8 +174,12 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(planDate(context, plan.departure)),
-                        Text(
-                          '${plan.stops.length} stops · ${plan.visitedCount} visited · ${plan.progress}',
+                        const SizedBox(height: 8),
+                        TripProgress(
+                          done: plan.visitedCount,
+                          total: plan.stops.length,
+                          label:
+                              '${plan.stops.length} stops · ${plan.visitedCount} visited · ${plan.progress}',
                         ),
                       ],
                     ),
@@ -197,26 +204,39 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Travel Plans',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FilledButton.icon(
-                          onPressed: () => _create(context),
-                          icon: const AppIcon(AppIcons.add),
-                          label: const Text('New travel plan'),
-                        ),
-                      ),
-                    ),
-                  ],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final title = Text(
+                      'Travel Plans',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    );
+                    final action = FilledButton.icon(
+                      onPressed: () => _create(context),
+                      icon: const AppIcon(AppIcons.add),
+                      label: const Text('New travel plan'),
+                    );
+                    if (constraints.maxWidth < 300 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 18) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          title,
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: action,
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: title),
+                        const SizedBox(width: 8),
+                        action,
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextField(

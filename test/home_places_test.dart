@@ -255,9 +255,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       final search = find.byKey(const Key('home_place_search'));
+      expect(find.text('private@example.com'), findsNothing);
       expect(
         tester.getTopLeft(search).dy,
-        greaterThan(tester.getBottomLeft(find.text('private@example.com')).dy),
+        greaterThan(tester.getBottomLeft(find.text('Dinuka')).dy),
       );
       expect(catalogueLoads, 0);
       await tester.tap(find.widgetWithText(ChoiceChip, 'Hotels'));
@@ -334,9 +335,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      void expectIdentity() {
+      void expectIdentity({required bool profileScreen}) {
         expect(find.text(profile.name), findsOneWidget);
-        expect(find.text(profile.email), findsOneWidget);
+        expect(
+          find.text(profile.email),
+          profileScreen ? findsOneWidget : findsNothing,
+        );
         if (profile.googlePhotoUrl.isNotEmpty) {
           expect(
             find.byWidgetPredicate(
@@ -352,10 +356,10 @@ void main() {
         }
       }
 
-      expectIdentity();
+      expectIdentity(profileScreen: false);
       await tester.tap(find.byTooltip('View profile'));
       await tester.pumpAndSettle();
-      expectIdentity();
+      expectIdentity(profileScreen: true);
       expect(tester.takeException(), isNull);
     });
   }

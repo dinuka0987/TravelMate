@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/app_icon.dart';
+import '../../../core/widgets/atlas_surfaces.dart';
 
 import '../../places/data/places_repository.dart';
 import '../../places/presentation/place_details.dart';
@@ -20,7 +21,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final result = ref.watch(placesProvider);
     return Column(
       children: [
-        Padding(
+        AtlasPanel(
+          radius: 0,
           padding: const EdgeInsets.all(16),
           child: TextField(
             decoration: const InputDecoration(
@@ -72,7 +74,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         title: Text(place.name),
                         subtitle: Text(place.location),
                         onTap: () => openPlace(context, place),
-                        trailing: const AppIcon(AppIcons.chevron_right),
                       ),
                     ),
                 ],

@@ -1,3 +1,5 @@
+import '../../../core/widgets/atlas_surfaces.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../map_routes/data/recent_searches.dart';
@@ -171,21 +173,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final uid = ref.watch(currentUidProvider);
     return PopScope(
       canPop: !_busy,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
+      child: AtlasPage(
+        appBar: AtlasAppBar(title: const Text('Settings')),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             if (_busy) const LinearProgressIndicator(),
+            const SectionLabel('Preferences'),
             ListTile(
-              leading: const AppIcon(AppIcons.palette_outlined),
+              leading: const AtlasIconTile(AppIcons.palette_outlined),
               title: const Text('Appearance'),
-              trailing: const AppIcon(AppIcons.chevron_right),
               onTap: _busy ? null : _appearance,
             ),
-            const Divider(),
+            const SectionLabel('Help and information'),
             ListTile(
-              leading: const AppIcon(AppIcons.help_outline),
+              leading: const AtlasIconTile(AppIcons.help_outline),
               title: const Text('App guide'),
               onTap: _busy
                   ? null
@@ -197,12 +199,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
             ),
             ListTile(
-              leading: const AppIcon(AppIcons.feedback_outlined),
+              leading: const AtlasIconTile(AppIcons.feedback_outlined),
               title: const Text('Send feedback'),
               onTap: _busy ? null : _feedback,
             ),
             ListTile(
-              leading: const AppIcon(AppIcons.info_outline),
+              leading: const AtlasIconTile(AppIcons.info_outline),
               title: const Text('About TravelMate'),
               onTap: () => showAboutDialog(
                 context: context,
@@ -220,7 +222,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             ListTile(
-              leading: const AppIcon(AppIcons.photo_library_outlined),
+              leading: const AtlasIconTile(AppIcons.photo_library_outlined),
               title: const Text('Photo credits'),
               onTap: () => Navigator.push(
                 context,
@@ -230,7 +232,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             ListTile(
-              leading: const AppIcon(AppIcons.map_outlined),
+              leading: const AtlasIconTile(AppIcons.map_outlined),
               title: const Text('Map credits'),
               onTap: () => showDialog<void>(
                 context: context,
@@ -267,7 +269,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             ListTile(
-              leading: const AppIcon(AppIcons.privacy_tip_outlined),
+              leading: const AtlasIconTile(AppIcons.privacy_tip_outlined),
               title: const Text('Your data and privacy'),
               onTap: () => showDialog<void>(
                 context: context,
@@ -275,7 +277,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: const Text('Your data'),
                   content: const SingleChildScrollView(
                     child: Text(
-                      'Email and password or Google can be used to sign in. Passwords are managed by Firebase Authentication and are not stored in your profile. Your name, email, optional mobile number, saved places, visited history, travel plans, and packing lists (participant counts, items and notes) are stored privately in Firebase. Custom profile photos are protected Cloudinary images, loaded through our signed-in photo service. Uploading a profile photo sends the image to that service and Cloudinary. Google account photos are loaded from Google. Sharing a travel plan grants view-only access to selected verified TravelMate accounts. Direct plan shares and packing-list shares have separate access controls. Sharing a packing list grants selected verified TravelMate accounts permission to edit its packing data and view its linked travel plan. The list owner can see the registered names and email addresses of added friends; friends see the name of the list owner. Removing a friend revokes further server access. Location lookup sends your search text to Photon; driving estimates send stop coordinates to the OSRM/FOSSGIS routing service. These services do not receive your account identity, plan titles, notes, or visited markers. The map requests visible tiles from OpenStreetMap, which receives your IP address and viewed map area. My location requests a foreground device position only when tapped; calculating a route shares that position with the routing service. Map previews are not stored in your profile. Current weather requests send selected coordinates to Open-Meteo, which also receives your network IP address; no account identity or private plan notes are sent. Your last 10 selected map locations are remembered on this device separately for each account. You can remove them using Clear history in Map search. Opening navigation shares the selected coordinates with your Maps application. Place submissions and their photos are public after publishing, while contributor ownership stays private. Feedback is visible to app administrators. You can delete your account from Settings. A formal privacy policy and support contact must be supplied by the app owner before public release.',
+                      'Email and password or Google can be used to sign in. Passwords are managed by Firebase Authentication and are not stored in your profile. Your name, email, optional mobile number, saved places, visited history, travel plans, and packing lists (participant counts, items and notes) are stored privately in Firebase. Custom profile photos are protected Cloudinary images, loaded through our signed-in photo service. Uploading a profile photo sends the image to that service and Cloudinary. Google account photos are loaded from Google. Sharing a travel plan grants view-only access to selected verified TravelMate accounts. Direct plan shares and packing-list shares have separate access controls. Sharing a packing list grants selected verified TravelMate accounts permission to edit its packing data and view its linked travel plan. You can choose a phone number from your contacts or enter one. TravelMate uses the number you submit to find a verified account that has enabled mobile discovery. Saved contact names stay on your device. Trip owners see the TravelMate names of added friends. Friends see the name of the owner. Removing a friend revokes further server access. Location lookup sends your search text to Photon; driving estimates send stop coordinates to the OSRM/FOSSGIS routing service. These services do not receive your account identity, plan titles, notes, or visited markers. The map requests visible tiles from OpenStreetMap, which receives your IP address and viewed map area. My location requests a foreground device position only when tapped; calculating a route shares that position with the routing service. Map previews are not stored in your profile. Current weather requests send selected coordinates to Open-Meteo, which also receives your network IP address; no account identity or private plan notes are sent. Your last 10 selected map locations are remembered on this device separately for each account. You can remove them using Clear history in Map search. Opening navigation shares the selected coordinates with your Maps application. Place submissions and their photos are public after publishing, while contributor ownership stays private. Feedback is visible to app administrators. You can delete your account from Settings. A formal privacy policy and support contact must be supplied by the app owner before public release.',
                     ),
                   ),
                   actions: [
@@ -288,9 +290,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             if (uid != null) ...[
-              const Divider(),
+              const SectionLabel('Account'),
               ListTile(
-                leading: const AppIcon(AppIcons.logout),
+                leading: const AtlasIconTile(AppIcons.logout),
                 title: const Text('Sign out'),
                 onTap: _busy
                     ? null

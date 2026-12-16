@@ -2,20 +2,20 @@
 
 ## Friends
 
-Open a plan and select Add Friends to add a registered, verified TravelMate email.
-One submission can contain multiple emails separated by commas or new lines.
-The screen lists this plan's current friends by name and email, with a count.
-Partial failures keep successful additions and retain only failed emails for retry.
+Open a plan and select **Add Friends**. Choose saved phone contacts or enter
+mobile numbers manually. The screen lists this plan's friends by TravelMate
+name, with a count. Partial failures retain only the failed numbers for retry.
 The trusted backend resolves the real Firebase account and grants view-only
 access to that plan. The friend sees it under Plans → Shared with you, including
 stops, notes and the route map. Owners manage direct shares; friends can leave.
-Up to 20 friends can be added directly. Email lookup uses the existing combined
-sharing quota of 100 attempts per owner per day; no invitation emails are sent.
+Up to 20 friends can be added directly. The service allows 20 phone lookups per
+owner per day. Friends verify their numbers and opt in to discovery. See
+[mobile discovery setup](PACKING.md#add-friends-by-mobile-number).
 
 Direct plan grants and grants from shared packing lists are independent. Removing
 one source does not revoke another active source. Members cannot edit plans,
-change membership or access unrelated plans/account profiles. Member names and
-emails are readable only by the owner. Shared snapshots require server
+change membership or access unrelated plans/account profiles. Member records
+are readable only by the owner. Shared snapshots require server
 confirmation before display to protect account changes on a shared device.
 
 The server manages `friendUids` and private `members/{uid}` records under the
@@ -24,10 +24,9 @@ plan, a `shared_plans` index under each recipient, and the existing server-only
 Shared plan deletion goes through the backend to remove member records/indexes.
 The account-deletion hook in `functions/packing-cleanup.js` handles both kinds
 of sharing and must accompany the existing callable deployment before enabling
-account deletion for release. Plan sharing itself runs on the live Cloudflare
-backend and requires no additional paid service.
+account deletion for release. Plan sharing runs on the Cloudflare backend.
 
-Backend: `cloudflare/src/plan_sharing.mjs`. UI reuses the verified-email Friends
+Backend: `cloudflare/src/plan_sharing.mjs`. The UI reuses the mobile Friends
 screen and view-only route screen. Tests include `cloudflare/test/plan-sharing.test.mjs`,
 Auth/Firestore emulator integration, sharing rules and `test/plans_ui_test.dart`.
 

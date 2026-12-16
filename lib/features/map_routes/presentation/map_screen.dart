@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_colors.dart';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -534,6 +537,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Added to ${result.planTitle}'),
+        persist: false,
+        duration: const Duration(seconds: 3),
         action: SnackBarAction(
           label: 'View plan',
           onPressed: () =>
@@ -572,7 +577,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
             child: Row(
               children: [
                 Expanded(
@@ -598,7 +603,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     ],
                   ),
                 ),
-                IconButton(
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
                   tooltip: 'My location',
                   onPressed: locating ? null : locate,
                   icon: locating
@@ -607,26 +613,29 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                           height: 24,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const AppIcon(AppIcons.add_location_alt_outlined),
+                      : const AppIcon(AppIcons.radio_button_checked),
                 ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: widget.stopPlanId == null
-                    ? () => chooseTravelPlan(context)
-                    : () => context.go(
-                        '/plans/${Uri.encodeComponent(widget.stopPlanId!)}',
-                      ),
-                icon: const AppIcon(AppIcons.route_outlined),
-                label: Text(
-                  widget.stopPlanId == null
-                      ? 'Choose travel plan'
-                      : 'Back to plan',
+          ColoredBox(
+            color: color.surfaceContainerLow,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: widget.stopPlanId == null
+                      ? () => chooseTravelPlan(context)
+                      : () => context.go(
+                          '/plans/${Uri.encodeComponent(widget.stopPlanId!)}',
+                        ),
+                  icon: const AppIcon(AppIcons.route_outlined),
+                  label: Text(
+                    widget.stopPlanId == null
+                        ? 'Choose travel plan'
+                        : 'Back to plan',
+                  ),
                 ),
               ),
             ),
@@ -655,9 +664,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       geometry: route?.geometry ?? const [],
                       pins: [
                         if (selected != null)
-                          TravelMapPin('destination', selected.stop),
-                        if (origin != null)
-                          TravelMapPin('origin', origin!, start: true),
+                          TravelMapPin(
+                            'destination',
+                            selected.stop,
+                            selected: true,
+                          ),
+                        if (origin != null) TravelMapPin('origin', origin!),
                       ],
                       onLongPress: selectMapPoint,
                     ),
@@ -700,7 +712,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 points: route!.geometry
                                     .map((p) => LatLng(p.latitude, p.longitude))
                                     .toList(),
-                                color: color.primary,
+                                color: AppColors.evergreen,
                                 strokeWidth: 5,
                               ),
                             ],
@@ -714,7 +726,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 height: 48,
                                 child: AppIcon(
                                   AppIcons.add_location_alt_outlined,
-                                  color: color.error,
+                                  color: AppColors.terracotta,
                                   size: 38,
                                   semanticLabel: selected.stop.name,
                                 ),
@@ -726,7 +738,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 height: 32,
                                 child: AppIcon(
                                   AppIcons.radio_button_checked,
-                                  color: Colors.blue,
+                                  color: AppColors.evergreen,
                                   semanticLabel:
                                       'Starting point: ${origin!.name}',
                                 ),
@@ -788,7 +800,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       top: 4,
                       left: 4,
                       child: Material(
-                        color: color.surface,
+                        color: color.surfaceContainerLow,
                         child: const Padding(
                           padding: EdgeInsets.all(4),
                           child: Text(
@@ -803,7 +815,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       bottom: 0,
                       right: 0,
                       child: Material(
-                        color: color.surface.withValues(alpha: .94),
+                        color: color.surfaceContainerLow.withValues(alpha: .94),
                         child: InkWell(
                           onTap: () => openLink(
                             Uri.parse(
@@ -841,7 +853,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         ),
                         child: Material(
                           elevation: 6,
-                          color: color.surface,
+                          color: color.surfaceContainerLow,
                           borderRadius: BorderRadius.circular(16),
                           clipBehavior: Clip.antiAlias,
                           child: ListView(
@@ -945,112 +957,122 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
           ),
           if (selected != null && !searchOpen)
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * .42,
+            Material(
+              color: color.surfaceContainerLow,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
               ),
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              selected.stop.name,
-                              style: Theme.of(context).textTheme.titleLarge,
+              clipBehavior: Clip.antiAlias,
+              elevation: 2,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .42,
+                ),
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                selected.stop.name,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
                             ),
+                            IconButton(
+                              tooltip: 'Clear destination',
+                              onPressed: clearSearch,
+                              icon: const AppIcon(AppIcons.close),
+                            ),
+                          ],
+                        ),
+                        if (selected.stop.address.isNotEmpty)
+                          Text(
+                            selected.stop.address,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          IconButton(
-                            tooltip: 'Clear destination',
-                            onPressed: clearSearch,
-                            icon: const AppIcon(AppIcons.close),
+                        if (selected.place != null)
+                          Text(selected.place!.category),
+                        TextButton.icon(
+                          onPressed: () => choose(startingPoint: true),
+                          icon: const AppIcon(AppIcons.route_outlined),
+                          label: Text(
+                            origin == null
+                                ? 'Choose starting point'
+                                : 'From: ${origin!.name}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (route != null) ...[
+                          Text(
+                            '${tripDuration(route!.seconds)} · ${(route!.meters / 1000).toStringAsFixed(1)} km',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const Text(
+                            'Driving estimate · excludes live traffic',
+                            style: TextStyle(fontSize: 12),
                           ),
                         ],
-                      ),
-                      if (selected.stop.address.isNotEmpty)
-                        Text(
-                          selected.stop.address,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: widget.editStop
+                                  ? (savingStop ? null : saveStopLocation)
+                                  : addToPlan,
+                              icon: const AppIcon(
+                                AppIcons.add_location_alt_outlined,
+                              ),
+                              label: Text(
+                                widget.editStop
+                                    ? 'Save location'
+                                    : 'Add to plan',
+                              ),
+                            ),
+                            FilledButton.icon(
+                              onPressed: origin == null || routing || locating
+                                  ? null
+                                  : calculate,
+                              icon: const AppIcon(AppIcons.route_outlined),
+                              label: const Text('Show route'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => openLink(
+                                stopDirections(selected.stop, origin: origin),
+                              ),
+                              icon: const AppIcon(AppIcons.directions_outlined),
+                              label: const Text('Navigate'),
+                            ),
+                            if (selected.place != null)
+                              TextButton(
+                                onPressed: () =>
+                                    openPlace(context, selected.place!),
+                                child: const Text('Place details'),
+                              ),
+                            if (selected.place == null)
+                              TextButton(
+                                onPressed: () => openLink(
+                                  Uri.https('www.google.com', '/maps/search/', {
+                                    'api': '1',
+                                    'query': selected.stop.mapLocation,
+                                  }),
+                                ),
+                                child: const Text('View in Google Maps'),
+                              ),
+                          ],
                         ),
-                      if (selected.place != null)
-                        Text(selected.place!.category),
-                      TextButton.icon(
-                        onPressed: () => choose(startingPoint: true),
-                        icon: const AppIcon(AppIcons.route_outlined),
-                        label: Text(
-                          origin == null
-                              ? 'Choose starting point'
-                              : 'From: ${origin!.name}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (route != null) ...[
-                        Text(
-                          '${tripDuration(route!.seconds)} · ${(route!.meters / 1000).toStringAsFixed(1)} km',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const Text(
-                          'Driving estimate · excludes live traffic',
-                          style: TextStyle(fontSize: 12),
+                        WeatherCard(
+                          latitude: selected.stop.latitude!,
+                          longitude: selected.stop.longitude!,
                         ),
                       ],
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          FilledButton.icon(
-                            onPressed: widget.editStop
-                                ? (savingStop ? null : saveStopLocation)
-                                : addToPlan,
-                            icon: const AppIcon(
-                              AppIcons.add_location_alt_outlined,
-                            ),
-                            label: Text(
-                              widget.editStop ? 'Save location' : 'Add to plan',
-                            ),
-                          ),
-                          FilledButton.icon(
-                            onPressed: origin == null || routing || locating
-                                ? null
-                                : calculate,
-                            icon: const AppIcon(AppIcons.route_outlined),
-                            label: const Text('Show route'),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: () => openLink(
-                              stopDirections(selected.stop, origin: origin),
-                            ),
-                            icon: const AppIcon(AppIcons.directions_outlined),
-                            label: const Text('Navigate'),
-                          ),
-                          if (selected.place != null)
-                            TextButton(
-                              onPressed: () =>
-                                  openPlace(context, selected.place!),
-                              child: const Text('Place details'),
-                            ),
-                          if (selected.place == null)
-                            TextButton(
-                              onPressed: () => openLink(
-                                Uri.https('www.google.com', '/maps/search/', {
-                                  'api': '1',
-                                  'query': selected.stop.mapLocation,
-                                }),
-                              ),
-                              child: const Text('View in Google Maps'),
-                            ),
-                        ],
-                      ),
-                      WeatherCard(
-                        latitude: selected.stop.latitude!,
-                        longitude: selected.stop.longitude!,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),

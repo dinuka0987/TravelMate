@@ -4,7 +4,7 @@
   "style": "chubby/line",
   "icons": {
     "home": "home", "home_outlined": "home",
-    "route_outlined": "route", "add_location_alt_outlined": "pin-area",
+    "backpack_outlined": "backpack", "route_outlined": "route", "add_location_alt_outlined": "pin-area",
     "bookmark_border": "bookmark", "bookmark": "bookmark-heart",
     "person_outline": "user", "person": "user", "account_circle_outlined": "user-circle",
     "settings_outlined": "gear", "help_outline": "diamond-question-mark",

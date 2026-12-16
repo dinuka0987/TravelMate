@@ -15,6 +15,7 @@ class PackingList {
   final List<String> memberUids;
   final List<String> itemOrder;
   final int? listOrder;
+  bool get followsPlan => planId == id && planId.isNotEmpty;
   static List<PackingList> ordered(List<PackingList> lists) {
     final positions = {for (var i = 0; i < lists.length; i++) lists[i].id: i};
     return [...lists]..sort((a, b) {

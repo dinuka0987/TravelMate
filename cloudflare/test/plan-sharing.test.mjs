@@ -62,6 +62,21 @@ test('deleting a shared plan removes direct member emails and indexes',async()=>
   assert.equal(data.has(`users/friend/shared_plans/owner_${plan}`),false);
   assert.equal(data.has(planGrantPath('owner',plan,'friend')),false);
 });
+test('deleting a plan preserves its automatic packing list and revokes its plan grants',async()=>{
+  const {data,call}=harness();
+  const path=`users/owner/packing_lists/${plan}`;
+  data.set(path,{title:'Plan',participants:1,planId:plan,deleting:false});
+  data.set(path+'/items/tent',{name:'Tent'});
+  assert.equal((await call('packing','share',{listId:plan,email:'friend@example.com'})).status,200);
+  assert.equal((await call('packing','begin-delete',{listId:plan})).status,409);
+  assert.equal((await call('packing','update',{listId:plan,title:'Independent',planId:''})).status,409);
+  assert.equal((await call('plan-sharing','delete',{planId:plan})).status,200);
+  assert.equal(data.get(path).planId,'');
+  assert.deepEqual(data.get(path).memberUids,['friend']);
+  assert.equal(data.get(path+'/items/tent').name,'Tent');
+  assert.equal(data.has(planGrantPath('owner',plan,'friend')),false);
+  assert.equal(data.has(`users/friend/shared_packing_lists/owner_${plan}`),true);
+});
 test('unregistered accounts, forged roles, lookup limits and deleting accounts cannot be added',async()=>{
   const {data,call}=harness();
   assert.equal((await call('plan-sharing','share',{planId:plan,email:'missing@example.com'})).status,404);

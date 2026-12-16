@@ -83,11 +83,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
     return ListView(
       key: const Key('home_scroll'),
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.only(top: 12, bottom: 20),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Row(
             children: [
               Semantics(
@@ -102,8 +102,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: InkWell(
                       onTap: () => context.go('/profile'),
                       child: SizedBox(
-                        width: 64,
-                        height: 64,
+                        width: 50,
+                        height: 50,
                         child: profile?.photoPath.isNotEmpty == true
                             ? StoragePhoto(
                                 path: profile!.photoPath,
@@ -130,7 +130,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   children: [
                     Text(
                       uid == null ? 'Welcome' : 'Welcome back',
-                      style: Theme.of(context).textTheme.bodyLarge,
+                      style: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(color: colors.onSurfaceVariant),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -138,27 +139,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                          ?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colors.onSurface,
+                          ),
                     ),
-                    if (profile?.email.trim().isNotEmpty == true) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        profile!.email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
                   ],
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             key: const Key('home_place_search'),
             controller: _search,
@@ -166,8 +160,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onChanged: _searchChanged,
             onSubmitted: (_) => FocusScope.of(context).unfocus(),
             decoration: InputDecoration(
-              labelText: 'Search all places',
-              hintText: 'Name, area, or category',
+              hintText: 'Search all places',
+              filled: true,
+              fillColor: colors.surfaceContainerLow,
               prefixIcon: const AppIcon(AppIcons.search),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -186,7 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -314,16 +309,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.title);
   final String title;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 20),
     child: Semantics(
       header: true,
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.bold),
-      ),
+      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
     ),
   );
 }
@@ -363,63 +355,67 @@ class _PlaceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final width = math.min(340.0, constraints.maxWidth * 0.82);
-      final textScale = MediaQuery.textScalerOf(context).scale(1);
+      final width = math.min(252.0, constraints.maxWidth * .55);
+      final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
       return SizedBox(
-        height: width * 9 / 16 + 140 * math.max(1.0, textScale),
+        height: width * .57 + 105 * math.max(1.0, scale),
         child: ListView.separated(
           key: carouselKey,
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           itemCount: places.length,
-          separatorBuilder: (context, index) => const SizedBox(width: 14),
+          separatorBuilder: (_, _) => const SizedBox(width: 10),
           itemBuilder: (context, index) {
             final place = places[index];
+            final theme = Theme.of(context);
+            final colors = theme.colorScheme;
             return SizedBox(
               width: width,
-              child: Card(
-                margin: EdgeInsets.zero,
+              child: Material(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(18),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => openPlace(context, place),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: placePhoto(place),
+                      Expanded(
+                        child: ColoredBox(
+                          color: colors.primaryContainer,
+                          child: placePhoto(place),
+                        ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               placeCategories[normalizeCategory(
-                                place.category,
-                              )]!,
+                                    place.category,
+                                  )] ??
+                                  place.category,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
-                                  ),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                            const SizedBox(height: 6),
                             Text(
                               place.name,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.bold),
+                              style: theme.textTheme.titleMedium,
                             ),
-                            const SizedBox(height: 4),
                             Text(
                               place.location,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),

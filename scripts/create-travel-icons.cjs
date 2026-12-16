@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const target=path.resolve(__dirname,'../assets/icons/altered');
 const shapes={
+  backpack:'<path d="M9 5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M8 5h8a4 4 0 0 1 4 4v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V9a4 4 0 0 1 4-4Z"/><path d="M8 16v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1H8Z"/>',
   hotel:'<path d="M3 20V9m18 11V9M3 17h18M3 12h18v5M5 12V8c0-2 1-3 3-3h8c2 0 3 1 3 3v4M7 12V9h4v3m2 0V9h4v3"/>',
   mountain:'<path d="M2.5 19c1-3 4-11 6.5-14 1-1 2-1 3 1l3 6 2-3c1-1 2 1 3 4l2 6c-4 2-15 2-20 0ZM7 9l2 2 2-1 2 2"/>',
   waves:'<path d="M3 7c3-4 6 4 9 0s6 4 9 0M3 12c3-4 6 4 9 0s6 4 9 0M3 17c3-4 6 4 9 0s6 4 9 0"/>',

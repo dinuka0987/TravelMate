@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_colors.dart';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -127,7 +130,7 @@ class PlanRouteScreen extends ConsumerWidget {
                         plan.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        style: Theme.of(context).textTheme.headlineMedium,
                       ),
                     ),
                     if (ownerUid == null)
@@ -165,7 +168,7 @@ class PlanRouteScreen extends ConsumerWidget {
               ),
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * .34,
+                  maxHeight: MediaQuery.sizeOf(context).height * .27,
                 ),
                 child: SingleChildScrollView(
                   child: Padding(
@@ -193,46 +196,71 @@ class PlanRouteScreen extends ConsumerWidget {
                         for (var index = 0; index < plan.stops.length; index++)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Column(
+                            child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  '${index + 1}. ${plan.stops[index].name}${index == 0
-                                      ? ' · Start'
-                                      : index == plan.stops.length - 1
-                                      ? ' · Destination'
-                                      : ''}',
+                                AppIcon(
+                                  index == 0
+                                      ? AppIcons.radio_button_checked
+                                      : AppIcons.add_location_alt_outlined,
+                                  size: 18,
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
-                                if (ownerUid != null) ...[
-                                  if (plan.stops[index].address.isNotEmpty)
-                                    Text(plan.stops[index].address),
-                                  Text(
-                                    'Visit: ${plan.stops[index].stayMinutes} min · ${plan.stops[index].visited ? 'Visited' : 'Not visited'}',
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${index + 1}. ${plan.stops[index].name}${index == 0
+                                            ? ' · Start'
+                                            : index == plan.stops.length - 1
+                                            ? ' · Destination'
+                                            : ''}',
+                                      ),
+                                      if (ownerUid != null) ...[
+                                        if (plan
+                                            .stops[index]
+                                            .address
+                                            .isNotEmpty)
+                                          Text(plan.stops[index].address),
+                                        Text(
+                                          'Visit: ${plan.stops[index].stayMinutes} min · ${plan.stops[index].visited ? 'Visited' : 'Not visited'}',
+                                        ),
+                                        if (plan.stops[index].notes.isNotEmpty)
+                                          Text(plan.stops[index].notes),
+                                      ],
+                                    ],
                                   ),
-                                  if (plan.stops[index].notes.isNotEmpty)
-                                    Text(plan.stops[index].notes),
-                                ],
+                                ),
                               ],
                             ),
-                          ),
-                        if (ownerUid == null)
-                          OutlinedButton.icon(
-                            onPressed: () =>
-                                context.go('/plans/${Uri.encodeComponent(id)}'),
-                            icon: const AppIcon(AppIcons.edit_outlined),
-                            label: const Text('Edit travel plan'),
-                          ),
-                        if (ownerUid != null && backPath == '/plans')
-                          OutlinedButton.icon(
-                            onPressed: () => leave(context, ref),
-                            icon: const AppIcon(AppIcons.logout),
-                            label: const Text('Leave plan'),
                           ),
                       ],
                     ),
                   ),
                 ),
               ),
+              if (ownerUid == null || backPath == '/plans')
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ownerUid != null
+                        ? OutlinedButton.icon(
+                            onPressed: () => leave(context, ref),
+                            icon: const AppIcon(AppIcons.logout),
+                            label: const Text('Leave plan'),
+                          )
+                        : FilledButton.icon(
+                            onPressed: () =>
+                                context.go('/plans/${Uri.encodeComponent(id)}'),
+                            icon: const AppIcon(AppIcons.edit_outlined),
+                            label: const Text('Edit travel plan'),
+                          ),
+                  ),
+                ),
             ],
           );
         },
@@ -315,7 +343,11 @@ class _PlanRouteCanvasState extends ConsumerState<_PlanRouteCanvas> {
             pins: [
               for (var i = 0; i < stops.length; i++)
                 if (stops[i].hasCoordinates)
-                  TravelMapPin('stop-$i', stops[i], start: i == 0),
+                  TravelMapPin(
+                    'stop-$i',
+                    stops[i],
+                    selected: stops.length > 1 && i == stops.length - 1,
+                  ),
             ],
             geometry: line.isNotEmpty ? line : const [],
           ),
@@ -353,7 +385,7 @@ class _PlanRouteCanvasState extends ConsumerState<_PlanRouteCanvas> {
                       points: line
                           .map((p) => LatLng(p.latitude, p.longitude))
                           .toList(),
-                      color: color.primary,
+                      color: AppColors.evergreen,
                       strokeWidth: 5,
                     ),
                   ],
@@ -369,12 +401,11 @@ class _PlanRouteCanvasState extends ConsumerState<_PlanRouteCanvas> {
                         child: Tooltip(
                           message: '${i + 1}. ${stops[i].name}',
                           child: CircleAvatar(
-                            backgroundColor: i == 0
-                                ? Colors.blue
-                                : i == stops.length - 1
-                                ? color.error
-                                : color.primary,
-                            foregroundColor: Colors.white,
+                            backgroundColor:
+                                stops.length > 1 && i == stops.length - 1
+                                ? AppColors.terracotta
+                                : AppColors.evergreen,
+                            foregroundColor: AppColors.white,
                             child: Text('${i + 1}'),
                           ),
                         ),
@@ -388,7 +419,7 @@ class _PlanRouteCanvasState extends ConsumerState<_PlanRouteCanvas> {
             bottom: 0,
             right: 0,
             child: Material(
-              color: color.surface.withValues(alpha: .94),
+              color: color.surfaceContainerLow.withValues(alpha: .94),
               child: InkWell(
                 onTap: credits,
                 child: const Padding(
@@ -406,7 +437,7 @@ class _PlanRouteCanvasState extends ConsumerState<_PlanRouteCanvas> {
             top: 4,
             left: 4,
             child: Material(
-              color: color.surface,
+              color: color.surfaceContainerLow,
               child: const Padding(
                 padding: EdgeInsets.all(4),
                 child: Text(

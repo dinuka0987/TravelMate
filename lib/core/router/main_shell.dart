@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/app_icon.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 import '../../features/onboarding/presentation/welcome_guide.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -46,8 +48,12 @@ class MainShell extends StatelessWidget {
           ? null
           : AppBar(
               title: const Text('TravelMate'),
-              backgroundColor: Colors.teal,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.evergreen,
+              foregroundColor: AppColors.white,
+              systemOverlayStyle: travelMateSystemOverlay(
+                Theme.of(context).colorScheme,
+                onBrand: true,
+              ),
               actions: [
                 IconButton(
                   tooltip: 'Settings',
@@ -75,34 +81,52 @@ class MainShell extends StatelessWidget {
               ],
             ),
       body: SafeArea(top: hideTopBar, bottom: false, child: child),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: getSelectedIndex(location),
-        onDestinationSelected: (index) {
-          context.go(paths[index]);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: AppIcon(AppIcons.home_outlined),
-            selectedIcon: AppIcon(AppIcons.home),
-            label: 'Home',
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
-          NavigationDestination(
-            icon: AppIcon(AppIcons.route_outlined),
-            label: 'Plans',
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: NavigationBar(
+              animationDuration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              selectedIndex: getSelectedIndex(location),
+              onDestinationSelected: (index) {
+                context.go(paths[index]);
+              },
+              destinations: const [
+                NavigationDestination(
+                  icon: AppIcon(AppIcons.travel_explore),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: AppIcon(AppIcons.calendar_today_outlined),
+                  label: 'Plans',
+                ),
+                NavigationDestination(
+                  icon: AppIcon(AppIcons.map_outlined),
+                  label: 'Map',
+                ),
+                NavigationDestination(
+                  icon: AppIcon(AppIcons.backpack_outlined),
+                  label: 'Packing',
+                ),
+                NavigationDestination(
+                  icon: AppIcon(AppIcons.account_circle_outlined),
+                  label: 'Profile',
+                ),
+              ],
+            ),
           ),
-          NavigationDestination(
-            icon: AppIcon(AppIcons.map_outlined),
-            label: 'Map',
-          ),
-          NavigationDestination(
-            icon: AppIcon(AppIcons.check_circle_outline),
-            label: 'Packing',
-          ),
-          NavigationDestination(
-            icon: AppIcon(AppIcons.person_outline),
-            label: 'Profile',
-          ),
-        ],
+        ),
       ),
     );
   }
