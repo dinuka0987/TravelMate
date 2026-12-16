@@ -111,6 +111,9 @@ class _FloatingDock extends StatelessWidget {
     final paddingBottom = MediaQuery.paddingOf(context).bottom;
     final bottom = viewBottom > paddingBottom ? viewBottom : paddingBottom;
     const radius = BorderRadius.all(Radius.circular(36));
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 190);
     return Padding(
       padding: EdgeInsets.fromLTRB(12, 4, 12, bottom + 8),
       child: Center(
@@ -143,39 +146,72 @@ class _FloatingDock extends StatelessWidget {
                       color: colors.outlineVariant.withValues(alpha: .86),
                     ),
                   ),
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeTop: true,
-                    removeBottom: true,
-                    child: NavigationBar(
-                      animationDuration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 190),
-                      selectedIndex: selectedIndex,
-                      onDestinationSelected: onSelect,
-                      destinations: const [
-                        NavigationDestination(
-                          icon: AppIcon(AppIcons.home_outlined),
-                          label: 'Home',
-                        ),
-                        NavigationDestination(
-                          icon: AppIcon(AppIcons.calendar_today_outlined),
-                          label: 'Plans',
-                        ),
-                        NavigationDestination(
-                          icon: AppIcon(AppIcons.map_outlined),
-                          label: 'Map',
-                        ),
-                        NavigationDestination(
-                          icon: AppIcon(AppIcons.backpack_outlined),
-                          label: 'Packing',
-                        ),
-                        NavigationDestination(
-                          icon: AppIcon(AppIcons.account_circle_outlined),
-                          label: 'Profile',
-                        ),
-                      ],
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final tabWidth =
+                          constraints.maxWidth / MainShell.paths.length;
+                      return Stack(
+                        children: [
+                          AnimatedPositionedDirectional(
+                            duration: duration,
+                            curve: Curves.easeOutCubic,
+                            start: selectedIndex * tabWidth,
+                            width: tabWidth,
+                            top: 0,
+                            bottom: 0,
+                            child: const IgnorePointer(
+                              child: DecoratedBox(
+                                key: ValueKey('dock_selection'),
+                                decoration: ShapeDecoration(
+                                  color: AppColors.citron,
+                                  shape: StadiumBorder(),
+                                ),
+                              ),
+                            ),
+                          ),
+                          MediaQuery.removePadding(
+                            context: context,
+                            removeTop: true,
+                            removeBottom: true,
+                            child: NavigationBar(
+                              height: 56,
+                              labelBehavior:
+                                  NavigationDestinationLabelBehavior.alwaysHide,
+                              indicatorColor: Colors.transparent,
+                              animationDuration: duration,
+                              selectedIndex: selectedIndex,
+                              onDestinationSelected: onSelect,
+                              destinations: const [
+                                NavigationDestination(
+                                  icon: AppIcon(AppIcons.home_outlined),
+                                  label: 'Home',
+                                ),
+                                NavigationDestination(
+                                  icon: AppIcon(
+                                    AppIcons.calendar_today_outlined,
+                                  ),
+                                  label: 'Plans',
+                                ),
+                                NavigationDestination(
+                                  icon: AppIcon(AppIcons.map_outlined),
+                                  label: 'Map',
+                                ),
+                                NavigationDestination(
+                                  icon: AppIcon(AppIcons.backpack_outlined),
+                                  label: 'Packing',
+                                ),
+                                NavigationDestination(
+                                  icon: AppIcon(
+                                    AppIcons.account_circle_outlined,
+                                  ),
+                                  label: 'Profile',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
