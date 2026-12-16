@@ -137,7 +137,7 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     await tap(tester, 'New to TravelMate? Register');
     expect(find.text('Create your account'), findsOneWidget);
-    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.byTooltip('Continue with Google'), findsOneWidget);
   });
 
   testWidgets(
@@ -156,24 +156,42 @@ void main() {
     },
   );
 
-  testWidgets('account screens share the new Mirissa sunset masthead', (
-    tester,
-  ) async {
-    await launch(tester);
-    final photo = find.descendant(
-      of: find.byKey(const ValueKey('auth_masthead')),
-      matching: find.image(
-        const AssetImage('assets/images/auth-mirissa-sunset.jpg'),
-      ),
-    );
-    expect(photo, findsOneWidget);
-    await tap(tester, 'New to TravelMate? Register');
-    expect(photo, findsOneWidget);
-    await tap(tester, 'Already have an account? Log in');
-    await tap(tester, 'Forgot password?');
-    expect(photo, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'registration has its own daytime banner and the Google button is icon only',
+    (tester) async {
+      await launch(tester);
+      final photo = find.descendant(
+        of: find.byKey(const ValueKey('auth_masthead')),
+        matching: find.image(
+          const AssetImage('assets/images/auth-mirissa-sunset.jpg'),
+        ),
+      );
+      expect(photo, findsOneWidget);
+      final google = find.byTooltip('Continue with Google');
+      expect(google, findsOneWidget);
+      expect(find.text('Continue with Google'), findsNothing);
+      expect(
+        find.descendant(
+          of: google,
+          matching: find.image(
+            const AssetImage('assets/images/google-sign-in-icon.png'),
+          ),
+        ),
+        findsOneWidget,
+      );
+      await tap(tester, 'New to TravelMate? Register');
+      expect(photo, findsNothing);
+      expect(
+        find.image(const AssetImage('assets/images/auth-mirissa-coast.jpg')),
+        findsOneWidget,
+      );
+      expect(google, findsOneWidget);
+      await tap(tester, 'Already have an account? Log in');
+      await tap(tester, 'Forgot password?');
+      expect(photo, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'mobile number is optional, validated, and only collected during registration',
@@ -280,7 +298,10 @@ void main() {
       (tester) async {
         await launch(tester);
         if (registration) await tap(tester, 'New to TravelMate? Register');
-        await tap(tester, 'Continue with Google');
+        final google = find.byTooltip('Continue with Google');
+        await tester.ensureVisible(google);
+        await tester.tap(google);
+        await tester.pumpAndSettle();
         expect(accounts.calls.single, ['google']);
         expect(find.text('Recommended Places'), findsOneWidget);
       },

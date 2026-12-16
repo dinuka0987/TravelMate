@@ -129,6 +129,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     children: [
                       _AuthMasthead(
                         minHeight: heroHeight,
+                        photo: register
+                            ? 'assets/images/auth-mirissa-coast.jpg'
+                            : 'assets/images/auth-mirissa-sunset.jpg',
                         title: reset
                             ? 'Reset your password'
                             : register
@@ -367,12 +370,27 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ],
                           ),
                         ),
-                        OutlinedButton.icon(
-                          onPressed: enabled
-                              ? () => _authenticate(google: true)
-                              : null,
-                          icon: const AppIcon(AppIcons.login),
-                          label: const Text('Continue with Google'),
+                        Center(
+                          child: IconButton(
+                            tooltip: 'Continue with Google',
+                            onPressed: enabled
+                                ? () => _authenticate(google: true)
+                                : null,
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size.square(48),
+                              padding: EdgeInsets.zero,
+                            ),
+                            // Unmodified Google pre-approved light icon button.
+                            icon: Opacity(
+                              opacity: enabled ? 1 : .45,
+                              child: Image.asset(
+                                'assets/images/google-sign-in-icon.png',
+                                width: 48,
+                                height: 48,
+                                excludeFromSemantics: true,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                       const SizedBox(height: 16),
@@ -407,10 +425,12 @@ class _AuthMasthead extends StatelessWidget {
     required this.title,
     required this.eyebrow,
     required this.minHeight,
+    required this.photo,
   });
   final String title;
   final String eyebrow;
   final double minHeight;
+  final String photo;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -423,7 +443,7 @@ class _AuthMasthead extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/images/auth-mirissa-sunset.jpg',
+              photo,
               fit: BoxFit.cover,
               alignment: const Alignment(0, -.16),
               excludeFromSemantics: true,
