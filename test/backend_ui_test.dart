@@ -82,6 +82,29 @@ void main() {
         tester.widget<Text>(find.text('Traveler Name')).textAlign,
         TextAlign.center,
       );
+      final passport = find.byKey(const ValueKey('profile_passport'));
+      final centerX = tester.getCenter(passport).dx;
+      for (final child in [
+        find.text('TRAVELER PASSPORT'),
+        find.byType(ClipOval),
+        find.text('Traveler Name'),
+        find.widgetWithText(OutlinedButton, 'Edit profile'),
+      ]) {
+        expect(tester.getCenter(child).dx, closeTo(centerX, 1));
+      }
+      expect(
+        find.descendant(
+          of: passport,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Image &&
+                widget.image is AssetImage &&
+                (widget.image as AssetImage).assetName ==
+                    'assets/images/haputale-passport.jpg',
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(tester.getSize(find.byType(ClipOval)).width, 100);
       expect(tester.takeException(), isNull);
     },
