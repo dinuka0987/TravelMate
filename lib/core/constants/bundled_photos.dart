@@ -21,4 +21,9 @@ const bundledPhotoNames = <String, String>{
   'assets/images/sigiriya.jpg': 'Sigiriya rock',
   'assets/images/sigiriya-view.jpg': 'Sigiriya landscape',
   'assets/images/haputale-passport.jpg': 'Haputale — tea fields and trees',
+  'assets/images/guide-falls.jpg': 'Diyaluma Falls',
+  'assets/images/guide-together.jpg': 'Musicians on the train to Ella',
+  'assets/images/guide-train.jpg': 'Train crossing Ella’s Nine Arch Bridge',
+  'assets/images/guide-galle.jpg': 'Galle Fort lighthouse',
+  'assets/images/guide-sigiriya.jpg': 'Sigiriya from Pidurangala',
 };
