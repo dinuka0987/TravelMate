@@ -38,7 +38,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Photo credits'), findsOneWidget);
     expect(find.text('Dan arndt'), findsOneWidget);
-    expect(find.text('Ella — Nine Arches Bridge'), findsOneWidget);
+    final bridgeCredit = find.text('Ella — Nine Arches Bridge');
+    await tester.scrollUntilVisible(
+      bridgeCredit,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(bridgeCredit, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
