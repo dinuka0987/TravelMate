@@ -212,13 +212,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SectionLabel('Preferences'),
             _SettingsRow(
-              leading: const AtlasIconTile(AppIcons.palette_outlined),
+              icon: AppIcons.palette_outlined,
               title: const Text('Appearance'),
               onTap: _busy ? null : _appearance,
             ),
             const SectionLabel('Help and information'),
             _SettingsRow(
-              leading: const AtlasIconTile(AppIcons.help_outline),
+              icon: AppIcons.help_outline,
               title: const Text('App guide'),
               onTap: _busy
                   ? null
@@ -230,12 +230,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
             ),
             _SettingsRow(
-              leading: const AtlasIconTile(AppIcons.feedback_outlined),
+              icon: AppIcons.feedback_outlined,
               title: const Text('Send feedback'),
               onTap: _busy ? null : _feedback,
             ),
             _SettingsRow(
-              leading: const AtlasIconTile(AppIcons.info_outline),
+              icon: AppIcons.info_outline,
               title: const Text('About TravelMate'),
               onTap: () => showAboutDialog(
                 context: context,
@@ -253,7 +253,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             _SettingsRow(
-              leading: const AtlasIconTile(AppIcons.photo_library_outlined),
+              icon: AppIcons.photo_library_outlined,
               title: const Text('Photo credits'),
               onTap: () => Navigator.push(
                 context,
@@ -263,7 +263,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             _SettingsRow(
-              leading: const AtlasIconTile(AppIcons.map_outlined),
+              icon: AppIcons.map_outlined,
               title: const Text('Map credits'),
               onTap: () => showDialog<void>(
                 context: context,
@@ -300,7 +300,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             _SettingsRow(
-              leading: const AtlasIconTile(AppIcons.privacy_tip_outlined),
+              icon: AppIcons.privacy_tip_outlined,
               title: const Text('Your data and privacy'),
               onTap: () => showDialog<void>(
                 context: context,
@@ -323,7 +323,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (uid != null) ...[
               const SectionLabel('Account'),
               _SettingsRow(
-                leading: const AtlasIconTile(AppIcons.logout),
+                icon: AppIcons.logout,
                 title: const Text('Sign out'),
                 onTap: _busy
                     ? null
@@ -337,10 +337,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       },
               ),
               _SettingsRow(
-                leading: AppIcon(
-                  AppIcons.delete_outline,
-                  color: Theme.of(context).colorScheme.error,
-                ),
+                icon: AppIcons.delete_outline,
                 title: const Text('Delete account'),
                 onTap: _busy ? null : _deleteAccount,
               ),
@@ -353,8 +350,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 }
 
 class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({required this.leading, required this.title, this.onTap});
-  final Widget leading;
+  const _SettingsRow({required this.icon, required this.title, this.onTap});
+  final AppIconData icon;
   final Widget title;
   final VoidCallback? onTap;
   @override
@@ -363,7 +360,7 @@ class _SettingsRow extends StatelessWidget {
       ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
-        leading: leading,
+        leading: AtlasIconTile(icon),
         title: title,
         trailing: onTap == null
             ? null
