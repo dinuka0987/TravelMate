@@ -204,7 +204,7 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
                   kicker: 'TRIP OVERVIEW',
                   description:
                       'Departure: ${planDate(context, plan.departure)}',
-                  photo: 'ella.jpg',
+                  photo: 'trip-tea-country-road.jpg',
                   leading: IconButton(
                     tooltip: 'All travel plans',
                     style: IconButton.styleFrom(
