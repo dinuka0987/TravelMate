@@ -5,8 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/app_icon.dart';
-import '../../../core/widgets/detail_header.dart';
-import '../../../core/widgets/atlas_surfaces.dart';
 import '../../../core/widgets/swipe_action_card.dart';
 
 import '../../../core/services/backend_providers.dart';
@@ -14,6 +12,7 @@ import '../../../core/utils/friendly_error.dart';
 import '../data/plans_repository.dart';
 import '../domain/travel_plan.dart';
 import 'plan_editor.dart';
+import 'expedition_surfaces.dart';
 import '../../packing/presentation/packing_friends_screen.dart';
 import '../../packing/data/packing_repository.dart';
 import '../../packing/domain/packing_list.dart';
@@ -200,11 +199,27 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
             header: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                DetailHeader(
+                ExpeditionHero(
                   title: plan.title,
-                  titleStyle: Theme.of(context).textTheme.headlineMedium,
-                  backTooltip: 'All travel plans',
-                  onBack: () => context.go('/plans'),
+                  kicker: 'TRIP OVERVIEW',
+                  description:
+                      'Departure: ${planDate(context, plan.departure)}',
+                  photo: 'ella.jpg',
+                  leading: IconButton(
+                    tooltip: 'All travel plans',
+                    style: IconButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: const Color(0x50ffffff),
+                    ),
+                    onPressed: () => context.go('/plans'),
+                    icon: const AppIcon(AppIcons.arrow_back),
+                  ),
+                  bottom: ExpeditionProgress(
+                    done: plan.visitedCount,
+                    total: plan.stops.length,
+                    label:
+                        '${plan.visitedCount} of ${plan.stops.length} visited · ${plan.progress}',
+                  ),
                   action: FilledButton(
                     onPressed: _busy
                         ? null
@@ -221,15 +236,6 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
                     child: const Text('Add Friends'),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text('Departure: ${planDate(context, plan.departure)}'),
-                const SizedBox(height: 8),
-                TripProgress(
-                  done: plan.visitedCount,
-                  total: plan.stops.length,
-                  label:
-                      '${plan.visitedCount} of ${plan.stops.length} visited · ${plan.progress}',
-                ),
                 if (plan.notes.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -240,15 +246,14 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    OutlinedButton.icon(
+                    OutlinedButton(
                       onPressed: () => context.go(
                         Uri(
                           path: '/map',
                           queryParameters: {'plan': plan.id},
                         ).toString(),
                       ),
-                      icon: const AppIcon(AppIcons.map_outlined),
-                      label: const Text('View route map'),
+                      child: const Text('View route map'),
                     ),
                     if (packingList != null)
                       OutlinedButton(
@@ -257,7 +262,7 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
                         ),
                         child: const Text('View packing list'),
                       ),
-                    FilledButton.icon(
+                    FilledButton(
                       onPressed:
                           _busy || plan.stops.length >= TravelPlan.maxStops
                           ? null
@@ -267,17 +272,25 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
                                 queryParameters: {'addTo': plan.id},
                               ).toString(),
                             ),
-                      icon: const AppIcon(AppIcons.add_location_alt_outlined),
-                      label: const Text('Add stop'),
+                      child: const Text('Add stop'),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 if (_busy) const LinearProgressIndicator(),
                 if (plan.stops.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Text('No stops yet.'),
+                  const ExpeditionNote(
+                    icon: AppIcons.map_outlined,
+                    title: 'No stops yet.',
+                    copy: 'Add your first stop from the map.',
+                  )
+                else
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Itinerary',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
                   ),
               ],
             ),
@@ -353,6 +366,10 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    if (MediaQuery.textScalerOf(context).scale(14) <= 20) ...[
+                      _StopStamp(index: index, visited: stop.visited),
+                      const SizedBox(width: 12),
+                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,6 +414,41 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StopStamp extends StatelessWidget {
+  const _StopStamp({required this.index, required this.visited});
+  final int index;
+  final bool visited;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: visited ? colors.primary : colors.tertiaryContainer,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(9),
+          child: visited
+              ? AppIcon(
+                  AppIcons.check_circle,
+                  size: 19,
+                  color: colors.onPrimary,
+                )
+              : Text(
+                  '${index + 1}'.padLeft(2, '0'),
+                  style: TextStyle(
+                    color: colors.onTertiaryContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
         ),
       ),
     );

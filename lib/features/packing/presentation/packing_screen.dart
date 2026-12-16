@@ -11,7 +11,6 @@ import '../../../core/utils/friendly_error.dart';
 import '../../../core/widgets/account_gate.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/atlas_surfaces.dart';
-import '../../../core/widgets/detail_header.dart';
 import '../data/packing_repository.dart';
 import '../data/packing_sharing.dart';
 import '../domain/packing_list.dart';
@@ -20,6 +19,7 @@ import 'packing_friends_screen.dart';
 import '../../../core/widgets/swipe_action_card.dart';
 import '../../plans/data/plans_repository.dart';
 import '../../plans/presentation/plan_editor.dart';
+import '../../plans/presentation/expedition_surfaces.dart';
 
 class PackingScreen extends ConsumerStatefulWidget {
   const PackingScreen({super.key});
@@ -134,8 +134,9 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
       listAction((_, uid) async {
         final plan = await ref.read(planProvider(list.planId).future);
         if (!mounted) return;
-        if (plan == null)
+        if (plan == null) {
           throw const FormatException('This travel plan is unavailable.');
+        }
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => PlanEditor(uid: uid, plan: plan),
@@ -172,7 +173,15 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
                   },
             child: ListTile(
               leading: const AtlasIconTile(AppIcons.backpack_outlined),
-              title: Text(list.title),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 9,
+              ),
+              title: Text(
+                list.title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              trailing: const AppIcon(AppIcons.chevron_right, size: 18),
               subtitle: Text(
                 list.deleting
                     ? 'Deletion incomplete \u00b7 tap to finish'
@@ -200,9 +209,12 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Packing',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                const ExpeditionHero(
+                  title: 'Packing',
+                  kicker: 'THE FIELD KIT',
+                  description:
+                      'Check what is packed, what is left, and who is coming.',
+                  photo: 'sigiriya-view.jpg',
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -264,11 +276,14 @@ class _PackingScreenState extends ConsumerState<PackingScreen> {
                   return SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text(
-                        lists.isEmpty && query.isEmpty
+                      child: ExpeditionNote(
+                        icon: AppIcons.backpack_outlined,
+                        title: lists.isEmpty && query.isEmpty
                             ? 'Create a travel plan to start a packing list.'
                             : 'No matching packing lists.',
-                        textAlign: TextAlign.center,
+                        copy: lists.isEmpty && query.isEmpty
+                            ? 'Your checklist will follow its trip automatically.'
+                            : 'Try searching for another list name or friend.',
                       ),
                     ),
                   );
@@ -617,12 +632,21 @@ class _PackingDetailsScreenState extends ConsumerState<PackingDetailsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 12, 0),
-                child: DetailHeader(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: ExpeditionHero(
                   title: list.title,
-                  titleStyle: Theme.of(context).textTheme.titleLarge,
-                  backTooltip: 'Back to Packing',
-                  onBack: busy ? null : () => context.go('/packing'),
+                  kicker: 'PACKING CHECKLIST',
+                  description: list.participantLabel,
+                  photo: 'sigiriya.jpg',
+                  leading: IconButton(
+                    tooltip: 'Back to Packing',
+                    style: IconButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: const Color(0x50ffffff),
+                    ),
+                    onPressed: busy ? null : () => context.go('/packing'),
+                    icon: const AppIcon(AppIcons.arrow_back),
+                  ),
                   action: isOwner
                       ? FilledButton(
                           onPressed: busy || list.deleting
@@ -651,10 +675,6 @@ class _PackingDetailsScreenState extends ConsumerState<PackingDetailsScreen> {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      list.participantLabel,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
                     if (list.planId.isNotEmpty)
                       TextButton(
                         onPressed: () => context.go(
@@ -809,40 +829,58 @@ class _PackingDetailsScreenState extends ConsumerState<PackingDetailsScreen> {
                 .length;
             return [
               PinnedHeaderSliver(
-                child: ColoredBox(
+                child: Material(
                   color: Theme.of(context).colorScheme.surface,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 5,
-                    ),
-                    child: TripProgress(
-                      done: count,
-                      total: items.length,
-                      label: '$count of ${items.length} packed',
-                    ),
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    children: [
-                      for (final value in ['All', ...PackingItem.categories])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: Text(value),
-                            selected: category == value,
-                            onSelected: (_) => setState(() => category = value),
-                          ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final progress = Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: TripProgress(
+                          done: count,
+                          total: items.length,
+                          label: '$count of ${items.length} packed',
                         ),
-                    ],
+                      );
+                      final filters = SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            for (final value in [
+                              'All',
+                              ...PackingItem.categories,
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  label: Text(value),
+                                  selected: category == value,
+                                  onSelected: (_) =>
+                                      setState(() => category = value),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                      if (constraints.maxWidth >= 650) {
+                        return Row(
+                          children: [
+                            SizedBox(width: 205, child: progress),
+                            Expanded(child: filters),
+                          ],
+                        );
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [progress, filters],
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),

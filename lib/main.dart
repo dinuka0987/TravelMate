@@ -14,6 +14,9 @@ Future<void> main() async {
       'DM Sans',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
     yield LicenseEntryWithLineBreaks([
+      'Instrument Serif',
+    ], await rootBundle.loadString('assets/fonts/InstrumentSerif-OFL.txt'));
+    yield LicenseEntryWithLineBreaks([
       'Altered Icons — Chubby line',
     ], await rootBundle.loadString('assets/icons/altered/LICENSE.md'));
   });

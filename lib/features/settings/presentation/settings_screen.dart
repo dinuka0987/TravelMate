@@ -179,14 +179,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             if (_busy) const LinearProgressIndicator(),
+            AtlasPanel(
+              radius: 26,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'YOUR TRAVELMATE',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: const Color(0xffe5fd62),
+                      letterSpacing: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Make it yours',
+                    style: TextStyle(
+                      fontFamily: 'Instrument Serif',
+                      fontSize: 38,
+                      height: 1,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Appearance, help, and account controls.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: const Color(0xffe5ece8)),
+                  ),
+                ],
+              ),
+            ),
             const SectionLabel('Preferences'),
-            ListTile(
+            _SettingsRow(
               leading: const AtlasIconTile(AppIcons.palette_outlined),
               title: const Text('Appearance'),
               onTap: _busy ? null : _appearance,
             ),
             const SectionLabel('Help and information'),
-            ListTile(
+            _SettingsRow(
               leading: const AtlasIconTile(AppIcons.help_outline),
               title: const Text('App guide'),
               onTap: _busy
@@ -198,12 +229,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
             ),
-            ListTile(
+            _SettingsRow(
               leading: const AtlasIconTile(AppIcons.feedback_outlined),
               title: const Text('Send feedback'),
               onTap: _busy ? null : _feedback,
             ),
-            ListTile(
+            _SettingsRow(
               leading: const AtlasIconTile(AppIcons.info_outline),
               title: const Text('About TravelMate'),
               onTap: () => showAboutDialog(
@@ -221,7 +252,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
             ),
-            ListTile(
+            _SettingsRow(
               leading: const AtlasIconTile(AppIcons.photo_library_outlined),
               title: const Text('Photo credits'),
               onTap: () => Navigator.push(
@@ -231,7 +262,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ),
-            ListTile(
+            _SettingsRow(
               leading: const AtlasIconTile(AppIcons.map_outlined),
               title: const Text('Map credits'),
               onTap: () => showDialog<void>(
@@ -268,7 +299,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ),
-            ListTile(
+            _SettingsRow(
               leading: const AtlasIconTile(AppIcons.privacy_tip_outlined),
               title: const Text('Your data and privacy'),
               onTap: () => showDialog<void>(
@@ -291,7 +322,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             if (uid != null) ...[
               const SectionLabel('Account'),
-              ListTile(
+              _SettingsRow(
                 leading: const AtlasIconTile(AppIcons.logout),
                 title: const Text('Sign out'),
                 onTap: _busy
@@ -305,7 +336,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         }
                       },
               ),
-              ListTile(
+              _SettingsRow(
                 leading: AppIcon(
                   AppIcons.delete_outline,
                   color: Theme.of(context).colorScheme.error,
@@ -319,4 +350,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
   }
+}
+
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({required this.leading, required this.title, this.onTap});
+  final Widget leading;
+  final Widget title;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+        leading: leading,
+        title: title,
+        trailing: onTap == null
+            ? null
+            : AppIcon(
+                AppIcons.chevron_right,
+                size: 18,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        onTap: onTap,
+      ),
+      const Divider(height: 1, indent: 62, endIndent: 10),
+    ],
+  );
 }

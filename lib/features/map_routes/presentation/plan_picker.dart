@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/friendly_error.dart';
-import '../../../core/widgets/atlas_surfaces.dart';
+import 'map_surfaces.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../plans/data/plans_repository.dart';
 import '../../plans/presentation/plan_editor.dart' show planDate;
@@ -36,9 +36,18 @@ class _PlanPicker extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Choose travel plan',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                child: Semantics(
+                  header: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const MapKicker('ROUTE LIBRARY'),
+                      Text(
+                        'Choose travel plan',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               IconButton(
@@ -85,28 +94,31 @@ class _PlanPicker extends ConsumerWidget {
                           shrinkWrap: true,
                           children: [
                             for (final plan in plans)
-                              Card(
-                                child: ListTile(
-                                  leading: const AtlasIconTile(
-                                    AppIcons.route_outlined,
+                              Column(
+                                children: [
+                                  ListTile(
+                                    leading: const MapPinTile(
+                                      AppIcons.route_outlined,
+                                    ),
+                                    title: Text(plan.title),
+                                    subtitle: Text(
+                                      '${planDate(context, plan.departure)} · ${plan.stops.length} stops',
+                                    ),
+                                    trailing: const AppIcon(
+                                      AppIcons.chevron_right,
+                                    ),
+                                    onTap: () {
+                                      Navigator.pop(context);
+                                      context.go(
+                                        Uri(
+                                          path: '/map',
+                                          queryParameters: {'plan': plan.id},
+                                        ).toString(),
+                                      );
+                                    },
                                   ),
-                                  title: Text(plan.title),
-                                  subtitle: Text(
-                                    '${planDate(context, plan.departure)} · ${plan.stops.length} stops',
-                                  ),
-                                  trailing: const AppIcon(
-                                    AppIcons.chevron_right,
-                                  ),
-                                  onTap: () {
-                                    Navigator.pop(context);
-                                    context.go(
-                                      Uri(
-                                        path: '/map',
-                                        queryParameters: {'plan': plan.id},
-                                      ).toString(),
-                                    );
-                                  },
-                                ),
+                                  const Divider(indent: 68, endIndent: 12),
+                                ],
                               ),
                           ],
                         ),

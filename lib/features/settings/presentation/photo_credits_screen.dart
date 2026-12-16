@@ -41,21 +41,43 @@ class _PhotoCreditsScreenState extends State<PhotoCreditsScreen> {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Bundled destination photographs are shared under the licenses below. Sources and any changes are recorded for each image.',
+            AtlasPanel(
+              radius: 26,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Behind the lens',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'Instrument Serif',
+                      fontSize: 39,
+                      height: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Bundled destination photographs are shared under the licenses below. Sources and any changes are recorded for each image.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: const Color(0xffe5ece8)),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(height: 16),
             for (final (index, credit) in snapshot.data!.indexed)
               Card(
+                margin: const EdgeInsets.only(bottom: 14),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(17),
                         child: Image.asset(
                           bundledPhotoNames.keys.elementAt(index),
-                          height: 112,
+                          height: 150,
                           width: double.infinity,
                           fit: BoxFit.cover,
                           excludeFromSemantics: true,

@@ -65,6 +65,8 @@ void main() {
         expect(imageBounds.top, bounds.top);
         expect(imageBounds.bottom, bounds.bottom);
         expect(tester.takeException(), isNull);
+        await tester.ensureVisible(card);
+        await tester.pumpAndSettle();
         await tester.tap(card);
         await tester.pumpAndSettle();
         expect(find.byType(PlaceDetails), findsOneWidget);

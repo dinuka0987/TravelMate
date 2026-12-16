@@ -1,6 +1,9 @@
 import '../../../core/widgets/atlas_surfaces.dart';
 
 import 'package:flutter/material.dart';
+
+import 'map_surfaces.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/backend_providers.dart';
@@ -129,18 +132,24 @@ class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const AtlasIconTile(
-                    AppIcons.add_location_alt_outlined,
+                AtlasPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const MapKicker('NEW ITINERARY STOP', onDark: true),
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.location.name,
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(color: Colors.white),
+                      ),
+                      if (widget.location.address.isNotEmpty)
+                        Text(
+                          widget.location.address,
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                    ],
                   ),
-                  title: Text(
-                    widget.location.name,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  subtitle: widget.location.address.isEmpty
-                      ? null
-                      : Text(widget.location.address),
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
@@ -148,6 +157,7 @@ class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
                   icon: const AppIcon(AppIcons.add),
                   label: const Text('New travel plan'),
                 ),
+                const SectionLabel('Your travel plans'),
                 plans.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (e, _) => Column(
@@ -177,6 +187,12 @@ class _AddMapStopScreenState extends ConsumerState<AddMapStopScreen> {
                           enabled:
                               !busy && item.stops.length < TravelPlan.maxStops,
                           selected: selectedId == item.id,
+                          selectedTileColor: Theme.of(context)
+                              .colorScheme
+                              .primaryContainer,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
                           onTap: () => select(item),
                         ),
                     ],

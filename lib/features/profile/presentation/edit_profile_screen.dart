@@ -132,119 +132,147 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       canPop: !_busy,
       child: AtlasPage(
         appBar: AtlasAppBar(title: const Text('Edit profile')),
-        body: ListView(
+        body: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          children: [
-            AtlasPanel(
-              child: Center(
-                child: SizedBox(
-                  width: 100,
-                  height: 100,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned.fill(child: ClipOval(child: _photo())),
-                      Positioned(
-                        right: -8,
-                        bottom: -8,
-                        child: IconButton.filledTonal(
-                          key: const Key('edit_profile_photo'),
-                          tooltip: uploadsReady
-                              ? 'Change profile photo'
-                              : 'Photo uploads unavailable',
-                          onPressed: _busy || !uploadsReady ? null : _pick,
-                          icon: const AppIcon(AppIcons.photo_camera_outlined),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const Key('edit_profile_name'),
-              controller: _name,
-              enabled: !_busy,
-              maxLength: 80,
-              textAlign: TextAlign.center,
-              textCapitalization: TextCapitalization.words,
-              style: Theme.of(context).textTheme.headlineSmall,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                floatingLabelBehavior: FloatingLabelBehavior.never,
-                counterText: '',
-                border: InputBorder.none,
-                focusedBorder: UnderlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            _contactRow(
-              AppIcons.email_outlined,
-              'Email',
-              Text(widget.profile.email, style: valueStyle),
-            ),
-            _contactRow(
-              AppIcons.phone_outlined,
-              'Mobile number',
-              Semantics(
-                label: 'Mobile number',
-                child: TextField(
-                  key: const Key('edit_profile_mobile'),
-                  controller: _mobile,
-                  enabled: !_busy,
-                  maxLength: 20,
-                  style: valueStyle,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    hintText: 'Not added',
-                    filled: false,
-                    enabledBorder: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                    counterText: '',
-                    border: InputBorder.none,
-                    focusedBorder: UnderlineInputBorder(),
-                  ),
-                ),
-              ),
-            ),
-            if (!kIsWeb &&
-                (defaultTargetPlatform == TargetPlatform.android ||
-                    defaultTargetPlatform == TargetPlatform.iOS) &&
-                ref.watch(phoneSharingEnabledProvider))
-              OutlinedButton(
-                onPressed: _busy
-                    ? null
-                    : () {
-                        final uid = ref.read(currentUidProvider);
-                        if (uid == null) return;
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => PhoneDiscoveryScreen(
-                              uid: uid,
-                              number: _mobile.text,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AtlasPanel(
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 100,
+                      height: 100,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(child: ClipOval(child: _photo())),
+                          Positioned(
+                            right: -8,
+                            bottom: -8,
+                            child: IconButton.filledTonal(
+                              key: const Key('edit_profile_photo'),
+                              tooltip: uploadsReady
+                                  ? 'Change profile photo'
+                                  : 'Photo uploads unavailable',
+                              onPressed: _busy || !uploadsReady ? null : _pick,
+                              icon: const AppIcon(
+                                AppIcons.photo_camera_outlined,
+                              ),
                             ),
                           ),
-                        );
-                      },
-                child: const Text('Mobile discovery'),
-              ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 19),
+                    Expanded(
+                      child: Text(
+                        'Your traveler card',
+                        style: const TextStyle(
+                          fontFamily: 'Instrument Serif',
+                          height: 1.03,
+                          fontSize: 32,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              child: Text(_busy ? 'Saving\u2026' : 'Save profile'),
-            ),
-          ],
+              const SectionLabel('Personal details'),
+              TextField(
+                key: const Key('edit_profile_name'),
+                controller: _name,
+                enabled: !_busy,
+                maxLength: 80,
+                textAlign: TextAlign.center,
+                textCapitalization: TextCapitalization.words,
+                style: Theme.of(context).textTheme.headlineSmall,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  prefixIcon: AppIcon(AppIcons.person_outline),
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: 16),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _contactRow(
+                      AppIcons.email_outlined,
+                      'Email',
+                      Text(widget.profile.email, style: valueStyle),
+                    ),
+                    const Divider(height: 1, indent: 56, endIndent: 16),
+                    _contactRow(
+                      AppIcons.phone_outlined,
+                      'Mobile number',
+                      Semantics(
+                        label: 'Mobile number',
+                        child: TextField(
+                          key: const Key('edit_profile_mobile'),
+                          controller: _mobile,
+                          enabled: !_busy,
+                          maxLength: 20,
+                          style: valueStyle,
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(
+                            hintText: 'Not added',
+                            filled: false,
+                            enabledBorder: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                            counterText: '',
+                            border: InputBorder.none,
+                            focusedBorder: UnderlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (!kIsWeb &&
+                  (defaultTargetPlatform == TargetPlatform.android ||
+                      defaultTargetPlatform == TargetPlatform.iOS) &&
+                  ref.watch(phoneSharingEnabledProvider))
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () {
+                          final uid = ref.read(currentUidProvider);
+                          if (uid == null) return;
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PhoneDiscoveryScreen(
+                                uid: uid,
+                                number: _mobile.text,
+                              ),
+                            ),
+                          );
+                        },
+                  child: const Text('Mobile discovery'),
+                ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _busy ? null : _save,
+                child: Text(_busy ? 'Saving\u2026' : 'Save profile'),
+              ),
+            ],
+          ),
         ),
       ),
     );

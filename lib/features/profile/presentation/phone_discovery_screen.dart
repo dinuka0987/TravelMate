@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/backend_providers.dart';
 import '../../../core/utils/friendly_error.dart';
 import '../../../core/utils/mobile_number.dart';
+import '../../../core/widgets/app_icon.dart';
 
 class PhoneDiscoveryScreen extends ConsumerStatefulWidget {
   const PhoneDiscoveryScreen({
@@ -210,8 +211,34 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Text(
-                  'Verify your mobile number to let friends add you to trips with that number.',
+                AtlasPanel(
+                  radius: 26,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppIcon(
+                        AppIcons.people_outline,
+                        size: 29,
+                        color: Color(0xffe5fd62),
+                      ),
+                      const SizedBox(height: 11),
+                      const Text(
+                        'Find your travel crew',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Instrument Serif',
+                          fontSize: 37,
+                          height: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      Text(
+                        'Verify your mobile number to let friends add you to trips with that number.',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: const Color(0xffe5ece8)),
+                      ),
+                    ],
+                  ),
                 ),
                 if (activeNumber != null) ...[
                   const SizedBox(height: 16),

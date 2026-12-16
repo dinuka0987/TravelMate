@@ -16,6 +16,7 @@ import '../data/plan_route_provider.dart';
 import 'google_travel_map.dart';
 import 'map_screen.dart' show mapTilesEnabledProvider;
 import 'plan_picker.dart';
+import 'map_surfaces.dart';
 import '../../packing/data/packing_sharing.dart';
 import '../../../core/services/backend_providers.dart';
 
@@ -114,154 +115,203 @@ class PlanRouteScreen extends ConsumerWidget {
           final estimate = state.asData?.value.routeKey == plan.routeKey
               ? state.asData?.value
               : null;
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Back to map',
-                      onPressed: () => context.go(backPath ?? '/map'),
-                      icon: const AppIcon(AppIcons.arrow_back),
-                    ),
-                    Expanded(
-                      child: Text(
-                        plan.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                    ),
-                    if (ownerUid == null)
-                      IconButton(
-                        tooltip: 'Choose travel plan',
-                        onPressed: () => chooseTravelPlan(context),
-                        icon: const AppIcon(AppIcons.route_outlined),
-                      ),
-                  ],
-                ),
-              ),
-              if (state.isLoading) const LinearProgressIndicator(),
-              if (state.hasError)
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                   child: Row(
                     children: [
-                      Expanded(child: Text(friendlyError(state.error!))),
-                      TextButton(
-                        onPressed: () => ownerUid == null
-                            ? ref.invalidate(planRouteProvider(id))
-                            : ref.invalidate(
-                                sharedPlanRouteProvider((
-                                  ownerUid: ownerUid!,
-                                  planId: id,
-                                )),
-                              ),
-                        child: const Text('Retry'),
+                      IconButton.filledTonal(
+                        tooltip: 'Back to map',
+                        onPressed: () => context.go(backPath ?? '/map'),
+                        icon: const AppIcon(AppIcons.arrow_back),
                       ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const MapKicker('TRIP ROUTE'),
+                              Text(
+                                plan.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (ownerUid == null)
+                        IconButton.filledTonal(
+                          tooltip: 'Choose travel plan',
+                          onPressed: () => chooseTravelPlan(context),
+                          icon: const AppIcon(AppIcons.route_outlined),
+                        ),
                     ],
                   ),
                 ),
-              Expanded(
-                child: _PlanRouteCanvas(plan: plan, estimate: estimate),
-              ),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * .27,
-                ),
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                if (state.isLoading) const LinearProgressIndicator(),
+                if (state.hasError)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
                       children: [
-                        if (ownerUid != null) ...[
-                          const Text('Shared travel plan · View only'),
-                          Text(
-                            'Departure: ${MaterialLocalizations.of(context).formatFullDate(plan.departure)} ${TimeOfDay.fromDateTime(plan.departure).format(context)}',
-                          ),
-                          if (plan.notes.isNotEmpty) Text(plan.notes),
-                        ],
-                        if (estimate != null)
-                          Text(
-                            '${tripDuration(estimate.seconds)} · ${(estimate.meters / 1000).toStringAsFixed(1)} km',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                        if (estimate != null)
-                          const Text(
-                            'Driving estimate · excludes live traffic',
-                          ),
-                        if (plan.stops.isEmpty) const Text('No stops yet.'),
-                        for (var index = 0; index < plan.stops.length; index++)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AppIcon(
-                                  index == 0
-                                      ? AppIcons.radio_button_checked
-                                      : AppIcons.add_location_alt_outlined,
-                                  size: 18,
-                                  color: Theme.of(context).colorScheme.primary,
+                        Expanded(child: Text(friendlyError(state.error!))),
+                        TextButton(
+                          onPressed: () => ownerUid == null
+                              ? ref.invalidate(planRouteProvider(id))
+                              : ref.invalidate(
+                                  sharedPlanRouteProvider((
+                                    ownerUid: ownerUid!,
+                                    planId: id,
+                                  )),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${index + 1}. ${plan.stops[index].name}${index == 0
-                                            ? ' · Start'
-                                            : index == plan.stops.length - 1
-                                            ? ' · Destination'
-                                            : ''}',
-                                      ),
-                                      if (ownerUid != null) ...[
-                                        if (plan
-                                            .stops[index]
-                                            .address
-                                            .isNotEmpty)
-                                          Text(plan.stops[index].address),
-                                        Text(
-                                          'Visit: ${plan.stops[index].stayMinutes} min · ${plan.stops[index].visited ? 'Visited' : 'Not visited'}',
-                                        ),
-                                        if (plan.stops[index].notes.isNotEmpty)
-                                          Text(plan.stops[index].notes),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          child: const Text('Retry'),
+                        ),
                       ],
                     ),
                   ),
-                ),
-              ),
-              if (ownerUid == null || backPath == '/plans')
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ownerUid != null
-                        ? OutlinedButton.icon(
-                            onPressed: () => leave(context, ref),
-                            icon: const AppIcon(AppIcons.logout),
-                            label: const Text('Leave plan'),
-                          )
-                        : FilledButton.icon(
-                            onPressed: () =>
-                                context.go('/plans/${Uri.encodeComponent(id)}'),
-                            icon: const AppIcon(AppIcons.edit_outlined),
-                            label: const Text('Edit travel plan'),
-                          ),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: ColoredBox(
+                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                      child: _PlanRouteCanvas(plan: plan, estimate: estimate),
+                    ),
                   ),
                 ),
-            ],
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * .29,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (ownerUid != null) ...[
+                            const Text('Shared travel plan · View only'),
+                            Text(
+                              'Departure: ${MaterialLocalizations.of(context).formatFullDate(plan.departure)} ${TimeOfDay.fromDateTime(plan.departure).format(context)}',
+                            ),
+                            if (plan.notes.isNotEmpty) Text(plan.notes),
+                          ],
+                          if (estimate != null)
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: mapLagoon,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const MapKicker(
+                                      'ROUTE ESTIMATE',
+                                      onDark: true,
+                                    ),
+                                    Text(
+                                      '${tripDuration(estimate.seconds)} · ${(estimate.meters / 1000).toStringAsFixed(1)} km',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(color: Colors.white),
+                                    ),
+                                    const Text(
+                                      'Driving estimate · excludes live traffic',
+                                      style: TextStyle(color: Colors.white70),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 10, bottom: 5),
+                            child: MapKicker('YOUR STOPS'),
+                          ),
+                          if (plan.stops.isEmpty) const Text('No stops yet.'),
+                          for (
+                            var index = 0;
+                            index < plan.stops.length;
+                            index++
+                          )
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  MapStopNumber(index),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${index + 1}. ${plan.stops[index].name}${index == 0
+                                              ? ' · Start'
+                                              : index == plan.stops.length - 1
+                                              ? ' · Destination'
+                                              : ''}',
+                                        ),
+                                        if (ownerUid != null) ...[
+                                          if (plan
+                                              .stops[index]
+                                              .address
+                                              .isNotEmpty)
+                                            Text(plan.stops[index].address),
+                                          Text(
+                                            'Visit: ${plan.stops[index].stayMinutes} min · ${plan.stops[index].visited ? 'Visited' : 'Not visited'}',
+                                          ),
+                                          if (plan
+                                              .stops[index]
+                                              .notes
+                                              .isNotEmpty)
+                                            Text(plan.stops[index].notes),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (ownerUid == null || backPath == '/plans')
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ownerUid != null
+                          ? OutlinedButton.icon(
+                              onPressed: () => leave(context, ref),
+                              icon: const AppIcon(AppIcons.logout),
+                              label: const Text('Leave plan'),
+                            )
+                          : FilledButton.icon(
+                              onPressed: () => context.go(
+                                '/plans/${Uri.encodeComponent(id)}',
+                              ),
+                              icon: const AppIcon(AppIcons.edit_outlined),
+                              label: const Text('Edit travel plan'),
+                            ),
+                    ),
+                  ),
+              ],
+            ),
           );
         },
       );
@@ -416,10 +466,12 @@ class _PlanRouteCanvasState extends ConsumerState<_PlanRouteCanvas> {
           ),
         if (!google)
           Positioned(
-            bottom: 0,
-            right: 0,
+            bottom: 5,
+            right: 6,
             child: Material(
               color: color.surfaceContainerLow.withValues(alpha: .94),
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: credits,
                 child: const Padding(

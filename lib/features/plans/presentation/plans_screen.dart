@@ -15,6 +15,7 @@ import '../../../core/widgets/account_gate.dart';
 import '../data/plans_repository.dart';
 import '../domain/travel_plan.dart';
 import 'plan_editor.dart';
+import 'expedition_surfaces.dart';
 import '../../packing/data/packing_sharing.dart';
 
 class PlansScreen extends ConsumerStatefulWidget {
@@ -162,8 +163,16 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  const AtlasIconTile(AppIcons.event_note_outlined),
-                  const SizedBox(width: 12),
+                  Column(
+                    children: [
+                      Text(
+                        '${plan.departure.day}'.padLeft(2, '0'),
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const AppIcon(AppIcons.calendar_today_outlined, size: 17),
+                    ],
+                  ),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,41 +213,18 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final title = Text(
-                      'Travel Plans',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    );
-                    final action = FilledButton.icon(
-                      onPressed: () => _create(context),
-                      icon: const AppIcon(AppIcons.add),
-                      label: const Text('New travel plan'),
-                    );
-                    if (constraints.maxWidth < 300 ||
-                        MediaQuery.textScalerOf(context).scale(14) > 18) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          title,
-                          const SizedBox(height: 10),
-                          Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: action,
-                          ),
-                        ],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: title),
-                        const SizedBox(width: 8),
-                        action,
-                      ],
-                    );
-                  },
+                ExpeditionHero(
+                  title: 'Travel Plans',
+                  kicker: 'TRIP STUDIO',
+                  description: 'Collect your stops and make the route yours.',
+                  photo: 'ella-bridge.jpg',
+                  action: FilledButton.icon(
+                    onPressed: () => _create(context),
+                    icon: const AppIcon(AppIcons.add),
+                    label: const Text('New travel plan'),
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 TextField(
                   key: const Key('plan_search'),
                   controller: _search,
@@ -294,15 +280,16 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                 final matches = plans.where(_matches).toList();
                 return matches.isEmpty
                     ? SliverToBoxAdapter(
-                        child: Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              plans.isEmpty
-                                  ? 'No travel plans yet.'
-                                  : 'No matching travel plans.',
-                              textAlign: TextAlign.center,
-                            ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: ExpeditionNote(
+                            icon: AppIcons.route_outlined,
+                            title: plans.isEmpty
+                                ? 'No travel plans yet.'
+                                : 'No matching travel plans.',
+                            copy: plans.isEmpty
+                                ? 'Start with a departure date, then add destinations.'
+                                : 'Try a different plan name, location, or note.',
                           ),
                         ),
                       )

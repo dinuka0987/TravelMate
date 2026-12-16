@@ -24,6 +24,7 @@ import '../data/recent_searches.dart';
 import 'location_picker.dart';
 import 'google_travel_map.dart';
 import 'plan_picker.dart';
+import 'map_surfaces.dart';
 import 'add_map_stop_screen.dart';
 import '../../weather/presentation/weather_card.dart';
 
@@ -572,512 +573,599 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ),
         )
         .toList();
+    final theme = Theme.of(context);
+    final compact = MediaQuery.sizeOf(context).height < 630;
     return AbsorbPointer(
       absorbing: savingStop,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SearchBar(
-                    key: const Key('map_search'),
-                    controller: searchQuery,
-                    hintText: 'Search places or addresses',
-                    leading: IconButton(
-                      tooltip: 'Search map',
-                      onPressed: searchInFlight ? null : searchLocations,
-                      icon: const AppIcon(AppIcons.search),
-                    ),
-                    onTap: () => searchChanged(searchQuery.text),
-                    onChanged: searchChanged,
-                    onSubmitted: (_) => searchLocations(),
-                    trailing: [
-                      if (searchQuery.text.isNotEmpty)
-                        IconButton(
-                          tooltip: 'Clear search',
-                          onPressed: clearSearch,
-                          icon: const AppIcon(AppIcons.close),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: 'My location',
-                  onPressed: locating ? null : locate,
-                  icon: locating
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const AppIcon(AppIcons.radio_button_checked),
-                ),
-              ],
-            ),
-          ),
-          ColoredBox(
-            color: color.surfaceContainerLow,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: widget.stopPlanId == null
-                      ? () => chooseTravelPlan(context)
-                      : () => context.go(
-                          '/plans/${Uri.encodeComponent(widget.stopPlanId!)}',
-                        ),
-                  icon: const AppIcon(AppIcons.route_outlined),
-                  label: Text(
-                    widget.stopPlanId == null
-                        ? 'Choose travel plan'
-                        : 'Back to plan',
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (catalogue.isLoading || routing || savingStop)
-            const LinearProgressIndicator(),
-          if (catalogue.hasError)
-            TextButton(
-              onPressed: () => ref.invalidate(searchablePlacesProvider),
-              child: const Text('Retry TravelMate places'),
-            ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Text(error!, style: TextStyle(color: color.error)),
-            ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) => Stack(
-                children: [
-                  if (google)
-                    GoogleTravelMap(
-                      onTap: selectMapPoint,
-                      onPlaceTap: (stop) => select(MapSpot(stop)),
-                      focus: googleFocus,
-                      geometry: route?.geometry ?? const [],
-                      pins: [
-                        if (selected != null)
-                          TravelMapPin(
-                            'destination',
-                            selected.stop,
-                            selected: true,
-                          ),
-                        if (origin != null) TravelMapPin('origin', origin!),
-                      ],
-                      onLongPress: selectMapPoint,
-                    ),
-                  if (!google)
-                    FlutterMap(
-                      mapController: controller,
-                      options: MapOptions(
-                        initialCenter: const LatLng(7.2, 80.7),
-                        initialZoom: 7,
-                        minZoom: 2,
-                        maxZoom: 19,
-                        onTap: (_, p) =>
-                            selectMapPoint(RoutePoint(p.latitude, p.longitude)),
-                        onLongPress: (_, p) =>
-                            selectMapPoint(RoutePoint(p.latitude, p.longitude)),
-                      ),
-                      children: [
-                        if (ref.watch(mapTilesEnabledProvider))
-                          TileLayer(
-                            key: ValueKey(tileGeneration),
-                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                            userAgentPackageName: 'com.example.travelmate',
-                            maxNativeZoom: 19,
-                            errorTileCallback: (_, _, _) {
-                              if (!tileFailed) {
-                                WidgetsBinding.instance.addPostFrameCallback((
-                                  _,
-                                ) {
-                                  if (mounted) {
-                                    setState(() => tileFailed = true);
-                                  }
-                                });
-                              }
-                            },
-                          ),
-                        if (route != null)
-                          PolylineLayer(
-                            polylines: [
-                              Polyline(
-                                points: route!.geometry
-                                    .map((p) => LatLng(p.latitude, p.longitude))
-                                    .toList(),
-                                color: AppColors.evergreen,
-                                strokeWidth: 5,
-                              ),
-                            ],
-                          ),
-                        MarkerLayer(
-                          markers: [
-                            if (selected != null)
-                              Marker(
-                                point: point(selected.stop),
-                                width: 48,
-                                height: 48,
-                                child: AppIcon(
-                                  AppIcons.add_location_alt_outlined,
-                                  color: AppColors.terracotta,
-                                  size: 38,
-                                  semanticLabel: selected.stop.name,
-                                ),
-                              ),
-                            if (origin != null)
-                              Marker(
-                                point: point(origin!),
-                                width: 32,
-                                height: 32,
-                                child: AppIcon(
-                                  AppIcons.radio_button_checked,
-                                  color: AppColors.evergreen,
-                                  semanticLabel:
-                                      'Starting point: ${origin!.name}',
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  if (!google)
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Card(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'Zoom in',
-                              onPressed: () => controller.move(
-                                controller.camera.center,
-                                (controller.camera.zoom + 1).clamp(2, 19),
-                              ),
-                              icon: const AppIcon(AppIcons.add),
-                            ),
-                            IconButton(
-                              tooltip: 'Zoom out',
-                              onPressed: () => controller.move(
-                                controller.camera.center,
-                                (controller.camera.zoom - 1).clamp(2, 19),
-                              ),
-                              icon: const AppIcon(AppIcons.expand_more),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (tileFailed && !google)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      right: 70,
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: TextButton(
-                            onPressed: () => setState(() {
-                              tileGeneration++;
-                              tileFailed = false;
-                            }),
-                            child: const Text(
-                              'Map tiles unavailable. Check connection.',
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (google && route != null)
-                    Positioned(
-                      top: 4,
-                      left: 4,
-                      child: Material(
-                        color: color.surfaceContainerLow,
-                        child: const Padding(
-                          padding: EdgeInsets.all(4),
-                          child: Text(
-                            'Route: OSRM / OpenStreetMap',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (!google)
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Material(
-                        color: color.surfaceContainerLow.withValues(alpha: .94),
-                        child: InkWell(
-                          onTap: () => openLink(
-                            Uri.parse(
-                              'https://www.openstreetmap.org/copyright',
-                            ),
-                          ),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              '© OpenStreetMap contributors',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (searchOpen &&
-                      (query.isNotEmpty ||
-                          matchingRecents.isNotEmpty ||
-                          searching ||
-                          searchError != null))
-                    Positioned(
-                      top: 8,
-                      left: 12,
-                      right: 12,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: (constraints.maxHeight - 16).clamp(
-                            0,
-                            MediaQuery.sizeOf(context).height * .35,
-                          ),
-                        ),
-                        child: Material(
-                          elevation: 6,
-                          color: color.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(16),
-                          clipBehavior: Clip.antiAlias,
-                          child: ListView(
-                            shrinkWrap: true,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            children: [
-                              if (searching) const LinearProgressIndicator(),
-                              if (matchingRecents.isNotEmpty)
-                                ListTile(
-                                  title: const Text('Recent searches'),
-                                  trailing: TextButton(
-                                    onPressed: clearRecentSearches,
-                                    child: const Text('Clear history'),
-                                  ),
-                                ),
-                              for (final stop in matchingRecents)
-                                ListTile(
-                                  leading: const AppIcon(AppIcons.schedule),
-                                  title: Text(stop.name),
-                                  subtitle: Text(stop.address),
-                                  onTap: () {
-                                    Place? place;
-                                    for (final candidate in places) {
-                                      if (stop.placeId.isNotEmpty &&
-                                          candidate.id == stop.placeId) {
-                                        place = candidate;
-                                        break;
-                                      }
-                                    }
-                                    select(
-                                      place == null
-                                          ? MapSpot(stop)
-                                          : MapSpot.fromPlace(place),
-                                    );
-                                  },
-                                ),
-                              if (searchError != null)
-                                ListTile(title: Text(searchError!)),
-                              for (final place in matchingPlaces)
-                                if (!recentKeys.contains(
-                                  recentLocationKey(
-                                    MapSpot.fromPlace(place).stop,
-                                  ),
-                                ))
-                                  ListTile(
-                                    leading: const AppIcon(
-                                      AppIcons.add_location_alt_outlined,
-                                    ),
-                                    title: Text(place.name),
-                                    subtitle: Text(place.location),
-                                    onTap: () =>
-                                        select(MapSpot.fromPlace(place)),
-                                  ),
-                              for (final result in searchResults)
-                                if (!recentKeys.contains(
-                                  recentLocationKey(
-                                    TripStop(
-                                      id: '',
-                                      name: result.name,
-                                      latitude: result.latitude,
-                                      longitude: result.longitude,
-                                    ),
-                                  ),
-                                ))
-                                  ListTile(
-                                    leading: const AppIcon(
-                                      AppIcons.map_outlined,
-                                    ),
-                                    title: Text(result.name),
-                                    subtitle: Text(result.address),
-                                    onTap: () => select(
-                                      MapSpot(
-                                        TripStop(
-                                          id: 'search-result',
-                                          name: result.name,
-                                          address: result.address,
-                                          latitude: result.latitude,
-                                          longitude: result.longitude,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              if (!searching &&
-                                  query.isNotEmpty &&
-                                  !catalogue.isLoading &&
-                                  !catalogue.hasError &&
-                                  searchError == null &&
-                                  searchResults.isEmpty &&
-                                  matchingRecents.isEmpty &&
-                                  matchingPlaces.isEmpty)
-                                const ListTile(
-                                  title: Text('No matching TravelMate places'),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          if (selected != null && !searchOpen)
-            Material(
-              color: color.surfaceContainerLow,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              elevation: 2,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * .42,
-                ),
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(
+          children: [
+            if (!compact)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Semantics(
+                    header: true,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                selected.stop.name,
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Clear destination',
-                              onPressed: clearSearch,
-                              icon: const AppIcon(AppIcons.close),
-                            ),
-                          ],
-                        ),
-                        if (selected.stop.address.isNotEmpty)
-                          Text(
-                            selected.stop.address,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        if (selected.place != null)
-                          Text(selected.place!.category),
-                        TextButton.icon(
-                          onPressed: () => choose(startingPoint: true),
-                          icon: const AppIcon(AppIcons.route_outlined),
-                          label: Text(
-                            origin == null
-                                ? 'Choose starting point'
-                                : 'From: ${origin!.name}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (route != null) ...[
-                          Text(
-                            '${tripDuration(route!.seconds)} · ${(route!.meters / 1000).toStringAsFixed(1)} km',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const Text(
-                            'Driving estimate · excludes live traffic',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        ],
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            FilledButton.icon(
-                              onPressed: widget.editStop
-                                  ? (savingStop ? null : saveStopLocation)
-                                  : addToPlan,
-                              icon: const AppIcon(
-                                AppIcons.add_location_alt_outlined,
-                              ),
-                              label: Text(
-                                widget.editStop
-                                    ? 'Save location'
-                                    : 'Add to plan',
-                              ),
-                            ),
-                            FilledButton.icon(
-                              onPressed: origin == null || routing || locating
-                                  ? null
-                                  : calculate,
-                              icon: const AppIcon(AppIcons.route_outlined),
-                              label: const Text('Show route'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () => openLink(
-                                stopDirections(selected.stop, origin: origin),
-                              ),
-                              icon: const AppIcon(AppIcons.directions_outlined),
-                              label: const Text('Navigate'),
-                            ),
-                            if (selected.place != null)
-                              TextButton(
-                                onPressed: () =>
-                                    openPlace(context, selected.place!),
-                                child: const Text('Place details'),
-                              ),
-                            if (selected.place == null)
-                              TextButton(
-                                onPressed: () => openLink(
-                                  Uri.https('www.google.com', '/maps/search/', {
-                                    'api': '1',
-                                    'query': selected.stop.mapLocation,
-                                  }),
-                                ),
-                                child: const Text('View in Google Maps'),
-                              ),
-                          ],
-                        ),
-                        WeatherCard(
-                          latitude: selected.stop.latitude!,
-                          longitude: selected.stop.longitude!,
+                        const MapKicker('THE TRAVELMATE ATLAS'),
+                        Text(
+                          'Explore the map',
+                          style: theme.textTheme.headlineMedium,
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 6, 2, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SearchBar(
+                      key: const Key('map_search'),
+                      controller: searchQuery,
+                      elevation: const WidgetStatePropertyAll(0),
+                      constraints: const BoxConstraints(minHeight: 48),
+                      backgroundColor: WidgetStatePropertyAll(
+                        color.surfaceContainerLowest,
+                      ),
+                      side: WidgetStatePropertyAll(
+                        BorderSide(color: color.outlineVariant),
+                      ),
+                      hintText: 'Search places or addresses',
+                      leading: IconButton(
+                        tooltip: 'Search map',
+                        onPressed: searchInFlight ? null : searchLocations,
+                        icon: const AppIcon(AppIcons.search),
+                      ),
+                      onTap: () => searchChanged(searchQuery.text),
+                      onChanged: searchChanged,
+                      onSubmitted: (_) => searchLocations(),
+                      trailing: [
+                        if (searchQuery.text.isNotEmpty)
+                          IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: clearSearch,
+                            icon: const AppIcon(AppIcons.close),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    style: IconButton.styleFrom(
+                      backgroundColor: mapLagoon,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.square(48),
+                    ),
+                    tooltip: 'My location',
+                    onPressed: locating ? null : locate,
+                    icon: locating
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const AppIcon(AppIcons.radio_button_checked),
+                  ),
+                ],
+              ),
             ),
-        ],
+            Row(
+              children: [
+                Flexible(
+                  child: OutlinedButton.icon(
+                    onPressed: widget.stopPlanId == null
+                        ? () => chooseTravelPlan(context)
+                        : () => context.go(
+                            '/plans/${Uri.encodeComponent(widget.stopPlanId!)}',
+                          ),
+                    icon: const AppIcon(AppIcons.route_outlined, size: 18),
+                    label: Text(
+                      widget.stopPlanId == null
+                          ? 'Choose travel plan'
+                          : 'Back to plan',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            if (catalogue.isLoading || routing || savingStop)
+              const LinearProgressIndicator(),
+            if (catalogue.hasError)
+              TextButton(
+                onPressed: () => ref.invalidate(searchablePlacesProvider),
+                child: const Text('Retry TravelMate places'),
+              ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                child: Text(error!, style: TextStyle(color: color.error)),
+              ),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: ColoredBox(
+                  color: color.surfaceContainerHigh,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Stack(
+                      children: [
+                        if (google)
+                          GoogleTravelMap(
+                            onTap: selectMapPoint,
+                            onPlaceTap: (stop) => select(MapSpot(stop)),
+                            focus: googleFocus,
+                            geometry: route?.geometry ?? const [],
+                            pins: [
+                              if (selected != null)
+                                TravelMapPin(
+                                  'destination',
+                                  selected.stop,
+                                  selected: true,
+                                ),
+                              if (origin != null)
+                                TravelMapPin('origin', origin!),
+                            ],
+                            onLongPress: selectMapPoint,
+                          ),
+                        if (!google)
+                          FlutterMap(
+                            mapController: controller,
+                            options: MapOptions(
+                              initialCenter: const LatLng(7.2, 80.7),
+                              initialZoom: 7,
+                              minZoom: 2,
+                              maxZoom: 19,
+                              onTap: (_, p) => selectMapPoint(
+                                RoutePoint(p.latitude, p.longitude),
+                              ),
+                              onLongPress: (_, p) => selectMapPoint(
+                                RoutePoint(p.latitude, p.longitude),
+                              ),
+                            ),
+                            children: [
+                              if (ref.watch(mapTilesEnabledProvider))
+                                TileLayer(
+                                  key: ValueKey(tileGeneration),
+                                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                  userAgentPackageName:
+                                      'com.example.travelmate',
+                                  maxNativeZoom: 19,
+                                  errorTileCallback: (_, _, _) {
+                                    if (!tileFailed) {
+                                      WidgetsBinding.instance
+                                          .addPostFrameCallback((_) {
+                                            if (mounted) {
+                                              setState(() => tileFailed = true);
+                                            }
+                                          });
+                                    }
+                                  },
+                                ),
+                              if (route != null)
+                                PolylineLayer(
+                                  polylines: [
+                                    Polyline(
+                                      points: route!.geometry
+                                          .map(
+                                            (p) =>
+                                                LatLng(p.latitude, p.longitude),
+                                          )
+                                          .toList(),
+                                      color: AppColors.evergreen,
+                                      strokeWidth: 5,
+                                    ),
+                                  ],
+                                ),
+                              MarkerLayer(
+                                markers: [
+                                  if (selected != null)
+                                    Marker(
+                                      point: point(selected.stop),
+                                      width: 48,
+                                      height: 48,
+                                      child: AppIcon(
+                                        AppIcons.add_location_alt_outlined,
+                                        color: AppColors.terracotta,
+                                        size: 38,
+                                        semanticLabel: selected.stop.name,
+                                      ),
+                                    ),
+                                  if (origin != null)
+                                    Marker(
+                                      point: point(origin!),
+                                      width: 32,
+                                      height: 32,
+                                      child: AppIcon(
+                                        AppIcons.radio_button_checked,
+                                        color: AppColors.evergreen,
+                                        semanticLabel:
+                                            'Starting point: ${origin!.name}',
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        if (!google)
+                          Positioned(
+                            right: 8,
+                            top: 8,
+                            child: MapGlass(
+                              radius: 25,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Zoom in',
+                                    onPressed: () => controller.move(
+                                      controller.camera.center,
+                                      (controller.camera.zoom + 1).clamp(2, 19),
+                                    ),
+                                    icon: const AppIcon(AppIcons.add),
+                                  ),
+                                  SizedBox(
+                                    width: 26,
+                                    child: Divider(
+                                      height: 1,
+                                      color: color.outlineVariant,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Zoom out',
+                                    onPressed: () => controller.move(
+                                      controller.camera.center,
+                                      (controller.camera.zoom - 1).clamp(2, 19),
+                                    ),
+                                    icon: const AppIcon(AppIcons.expand_more),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (tileFailed && !google)
+                          Positioned(
+                            top: 8,
+                            left: 8,
+                            right: 70,
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: TextButton(
+                                  onPressed: () => setState(() {
+                                    tileGeneration++;
+                                    tileFailed = false;
+                                  }),
+                                  child: const Text(
+                                    'Map tiles unavailable. Check connection.',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (google && route != null)
+                          Positioned(
+                            top: 4,
+                            left: 4,
+                            child: Material(
+                              color: color.surfaceContainerLow,
+                              child: const Padding(
+                                padding: EdgeInsets.all(4),
+                                child: Text(
+                                  'Route: OSRM / OpenStreetMap',
+                                  style: TextStyle(fontSize: 11),
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (!google)
+                          Positioned(
+                            bottom: 5,
+                            right: 6,
+                            child: Material(
+                              color: color.surfaceContainerLow.withValues(
+                                alpha: .94,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: () => openLink(
+                                  Uri.parse(
+                                    'https://www.openstreetmap.org/copyright',
+                                  ),
+                                ),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    '© OpenStreetMap contributors',
+                                    style: TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (searchOpen &&
+                            (query.isNotEmpty ||
+                                matchingRecents.isNotEmpty ||
+                                searching ||
+                                searchError != null))
+                          Positioned(
+                            top: 8,
+                            left: 12,
+                            right: 12,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight: (constraints.maxHeight - 16).clamp(
+                                  0,
+                                  MediaQuery.sizeOf(context).height * .35,
+                                ),
+                              ),
+                              child: Material(
+                                elevation: 6,
+                                color: color.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(16),
+                                clipBehavior: Clip.antiAlias,
+                                child: ListView(
+                                  shrinkWrap: true,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  children: [
+                                    if (searching)
+                                      const LinearProgressIndicator(),
+                                    if (matchingRecents.isNotEmpty)
+                                      ListTile(
+                                        title: const Text('Recent searches'),
+                                        trailing: TextButton(
+                                          onPressed: clearRecentSearches,
+                                          child: const Text('Clear history'),
+                                        ),
+                                      ),
+                                    for (final stop in matchingRecents)
+                                      ListTile(
+                                        leading: const AppIcon(
+                                          AppIcons.schedule,
+                                        ),
+                                        title: Text(stop.name),
+                                        subtitle: Text(stop.address),
+                                        onTap: () {
+                                          Place? place;
+                                          for (final candidate in places) {
+                                            if (stop.placeId.isNotEmpty &&
+                                                candidate.id == stop.placeId) {
+                                              place = candidate;
+                                              break;
+                                            }
+                                          }
+                                          select(
+                                            place == null
+                                                ? MapSpot(stop)
+                                                : MapSpot.fromPlace(place),
+                                          );
+                                        },
+                                      ),
+                                    if (searchError != null)
+                                      ListTile(title: Text(searchError!)),
+                                    for (final place in matchingPlaces)
+                                      if (!recentKeys.contains(
+                                        recentLocationKey(
+                                          MapSpot.fromPlace(place).stop,
+                                        ),
+                                      ))
+                                        ListTile(
+                                          leading: const AppIcon(
+                                            AppIcons.add_location_alt_outlined,
+                                          ),
+                                          title: Text(place.name),
+                                          subtitle: Text(place.location),
+                                          onTap: () =>
+                                              select(MapSpot.fromPlace(place)),
+                                        ),
+                                    for (final result in searchResults)
+                                      if (!recentKeys.contains(
+                                        recentLocationKey(
+                                          TripStop(
+                                            id: '',
+                                            name: result.name,
+                                            latitude: result.latitude,
+                                            longitude: result.longitude,
+                                          ),
+                                        ),
+                                      ))
+                                        ListTile(
+                                          leading: const AppIcon(
+                                            AppIcons.map_outlined,
+                                          ),
+                                          title: Text(result.name),
+                                          subtitle: Text(result.address),
+                                          onTap: () => select(
+                                            MapSpot(
+                                              TripStop(
+                                                id: 'search-result',
+                                                name: result.name,
+                                                address: result.address,
+                                                latitude: result.latitude,
+                                                longitude: result.longitude,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    if (!searching &&
+                                        query.isNotEmpty &&
+                                        !catalogue.isLoading &&
+                                        !catalogue.hasError &&
+                                        searchError == null &&
+                                        searchResults.isEmpty &&
+                                        matchingRecents.isEmpty &&
+                                        matchingPlaces.isEmpty)
+                                      const ListTile(
+                                        title: Text(
+                                          'No matching TravelMate places',
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (selected != null && !searchOpen) const SizedBox(height: 6),
+            if (selected != null && !searchOpen)
+              Material(
+                color: color.surfaceContainerLow,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(24)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                elevation: 2,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * .42,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 8, 12, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const MapPinTile(
+                                AppIcons.add_location_alt_outlined,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const MapKicker('SELECTED DESTINATION'),
+                                    Text(
+                                      selected.stop.name,
+                                      style: theme.textTheme.titleLarge,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Clear destination',
+                                onPressed: clearSearch,
+                                icon: const AppIcon(AppIcons.close),
+                              ),
+                            ],
+                          ),
+                          if (selected.stop.address.isNotEmpty)
+                            Text(
+                              selected.stop.address,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          if (selected.place != null)
+                            Text(selected.place!.category),
+                          TextButton.icon(
+                            onPressed: () => choose(startingPoint: true),
+                            icon: const AppIcon(AppIcons.route_outlined),
+                            label: Text(
+                              origin == null
+                                  ? 'Choose starting point'
+                                  : 'From: ${origin!.name}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (route != null) ...[
+                            Text(
+                              '${tripDuration(route!.seconds)} · ${(route!.meters / 1000).toStringAsFixed(1)} km',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const Text(
+                              'Driving estimate · excludes live traffic',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ],
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              FilledButton.icon(
+                                onPressed: widget.editStop
+                                    ? (savingStop ? null : saveStopLocation)
+                                    : addToPlan,
+                                icon: const AppIcon(
+                                  AppIcons.add_location_alt_outlined,
+                                ),
+                                label: Text(
+                                  widget.editStop
+                                      ? 'Save location'
+                                      : 'Add to plan',
+                                ),
+                              ),
+                              FilledButton.icon(
+                                onPressed: origin == null || routing || locating
+                                    ? null
+                                    : calculate,
+                                icon: const AppIcon(AppIcons.route_outlined),
+                                label: const Text('Show route'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () => openLink(
+                                  stopDirections(selected.stop, origin: origin),
+                                ),
+                                icon: const AppIcon(
+                                  AppIcons.directions_outlined,
+                                ),
+                                label: const Text('Navigate'),
+                              ),
+                              if (selected.place != null)
+                                TextButton(
+                                  onPressed: () =>
+                                      openPlace(context, selected.place!),
+                                  child: const Text('Place details'),
+                                ),
+                              if (selected.place == null)
+                                TextButton(
+                                  onPressed: () => openLink(
+                                    Uri.https(
+                                      'www.google.com',
+                                      '/maps/search/',
+                                      {
+                                        'api': '1',
+                                        'query': selected.stop.mapLocation,
+                                      },
+                                    ),
+                                  ),
+                                  child: const Text('View in Google Maps'),
+                                ),
+                            ],
+                          ),
+                          WeatherCard(
+                            latitude: selected.stop.latitude!,
+                            longitude: selected.stop.longitude!,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

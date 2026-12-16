@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'map_surfaces.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/friendly_error.dart';
@@ -107,7 +110,27 @@ class _LocationPickerState extends ConsumerState<_LocationPicker> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
+          Row(
+            children: [
+              const MapPinTile(AppIcons.add_location_alt_outlined),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const MapKicker('MAP LOCATION'),
+                      Text(
+                        widget.title,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: query,
@@ -123,7 +146,6 @@ class _LocationPickerState extends ConsumerState<_LocationPicker> {
             }),
             decoration: InputDecoration(
               labelText: 'Search places or addresses',
-
               suffixIcon: IconButton(
                 tooltip: 'Search map',
                 onPressed: searching ? null : search,

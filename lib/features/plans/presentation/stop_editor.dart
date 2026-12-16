@@ -1,3 +1,4 @@
+import 'expedition_surfaces.dart';
 import '../../../core/widgets/atlas_surfaces.dart';
 
 import 'package:flutter/material.dart';
@@ -146,6 +147,13 @@ class _StopEditorState extends ConsumerState<StopEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const ExpeditionNote(
+                icon: AppIcons.map_outlined,
+                title: 'Pin a destination',
+                copy:
+                    'Choose a TravelMate place or find a location of your own.',
+              ),
+              const SizedBox(height: 18),
               if (places.isNotEmpty)
                 DropdownButtonFormField<int>(
                   icon: const AppIcon(AppIcons.expand_more),

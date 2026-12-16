@@ -138,7 +138,10 @@ void main() {
     preferences.completed = true;
     await launch(tester);
     final bar = tester.getSize(find.byType(NavigationBar));
-    expect(bar.height, 64 + 24);
+    expect(bar.height, 64);
+    final dock = tester.getRect(find.byType(NavigationBar));
+    expect(dock.left, greaterThan(0));
+    expect(dock.bottom, lessThan(844 - 24));
     final carousel = find.byKey(const Key('place_carousel'));
     expect(tester.widget<ListView>(carousel).scrollDirection, Axis.horizontal);
     await tester.ensureVisible(carousel);
