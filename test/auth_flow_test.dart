@@ -156,6 +156,25 @@ void main() {
     },
   );
 
+  testWidgets('account screens share the new Mirissa sunset masthead', (
+    tester,
+  ) async {
+    await launch(tester);
+    final photo = find.descendant(
+      of: find.byKey(const ValueKey('auth_masthead')),
+      matching: find.image(
+        const AssetImage('assets/images/auth-mirissa-sunset.jpg'),
+      ),
+    );
+    expect(photo, findsOneWidget);
+    await tap(tester, 'New to TravelMate? Register');
+    expect(photo, findsOneWidget);
+    await tap(tester, 'Already have an account? Log in');
+    await tap(tester, 'Forgot password?');
+    expect(photo, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'mobile number is optional, validated, and only collected during registration',
     (tester) async {
