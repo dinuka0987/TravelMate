@@ -28,4 +28,6 @@ const bundledPhotoNames = <String, String>{
   'assets/images/guide-sigiriya.jpg': 'Sigiriya from Pidurangala',
   'assets/images/auth-mirissa-sunset.jpg': 'Sunset over Mirissa',
   'assets/images/auth-mirissa-coast.jpg': 'Aerial view of Mirissa Beach',
+  'assets/images/packing-knuckles-camp.jpg':
+      'Camping in Knuckles Forest Reserve',
 };
