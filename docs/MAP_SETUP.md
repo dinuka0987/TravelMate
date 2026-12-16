@@ -66,6 +66,22 @@ place contribution remains available from Profile → Add a place.
   description, save/visited actions and official website/booking where provided.
   Other search results have View in Google Maps.
 
+## Keeping the map visible
+
+Selecting a destination opens a compact action panel below the map rather than
+letting the detail card take up much of the screen. The panel's height uses the
+space available after the system bars and floating navigation are accounted for.
+Use **Expand destination details** to see more of the existing weather and
+destination details, and **Show more map** to return to the compact panel. The
+panel also scrolls; expanding it does not clear the pin, origin, or route.
+
+If the map has labels and tiles but becomes short only after picking a location,
+that is a layout issue, not a Google Maps key issue. If tiles themselves are
+blank, check the network and the chosen renderer separately. For a Google Maps
+build, verify the local restricted key and SDK settings in
+[Google Maps setup](GOOGLE_MAPS_SETUP.md). Search, routes, GPS and navigation
+continue to use their existing providers.
+
 ## Current services and limits
 
 This implementation needs no new API key or billing activation. It uses:

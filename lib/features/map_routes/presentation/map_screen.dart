@@ -55,6 +55,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   final searchQuery = TextEditingController();
   List<LocationResult> searchResults = [];
   bool searchOpen = false, searching = false;
+  bool destinationDetailsExpanded = false;
   String? searchError;
   int searchRequest = 0;
   Timer? searchDebounce, searchCooldown;
@@ -232,6 +233,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     setState(() {
       revision++;
       destination = spot;
+      destinationDetailsExpanded = false;
       route = null;
       routing = false;
       error = null;
@@ -400,6 +402,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       searching = false;
       searchError = null;
       destination = null;
+      destinationDetailsExpanded = false;
       route = null;
       routing = false;
       error = null;
@@ -550,7 +553,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: _buildMapPage);
+
+  Widget _buildMapPage(BuildContext context, BoxConstraints viewport) {
     final catalogue = ref.watch(searchablePlacesProvider);
     final places = catalogue.asData?.value ?? <Place>[];
     final color = Theme.of(context).colorScheme;
@@ -574,7 +579,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         )
         .toList();
     final theme = Theme.of(context);
-    final compact = MediaQuery.sizeOf(context).height < 630;
+    final compact = viewport.maxHeight < 570;
+    final showDestination =
+        selected != null &&
+        !searchOpen &&
+        MediaQuery.viewInsetsOf(context).bottom == 0;
+    // Bound the details against the space the shell actually gives the page,
+    // not screen height (which includes system and navigation bars).
+    final destinationHeight =
+        viewport.maxHeight *
+        (destinationDetailsExpanded ? .54 : (compact ? .32 : .28));
     return AbsorbPointer(
       absorbing: savingStop,
       child: Padding(
@@ -693,6 +707,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ),
             Expanded(
               child: ClipRRect(
+                key: const ValueKey('map_canvas'),
                 borderRadius: BorderRadius.circular(26),
                 child: ColoredBox(
                   color: color.surfaceContainerHigh,
@@ -1026,9 +1041,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 ),
               ),
             ),
-            if (selected != null && !searchOpen) const SizedBox(height: 6),
-            if (selected != null && !searchOpen)
+            if (showDestination) const SizedBox(height: 6),
+            if (showDestination)
               Material(
+                key: const ValueKey('map_destination_panel'),
                 color: color.surfaceContainerLow,
                 shape: const RoundedRectangleBorder(
                   borderRadius: BorderRadius.all(Radius.circular(24)),
@@ -1036,9 +1052,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 clipBehavior: Clip.antiAlias,
                 elevation: 2,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * .42,
-                  ),
+                  constraints: BoxConstraints(maxHeight: destinationHeight),
                   child: SingleChildScrollView(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 8, 12, 10),
@@ -1058,9 +1072,25 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                     const MapKicker('SELECTED DESTINATION'),
                                     Text(
                                       selected.stop.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.titleLarge,
                                     ),
                                   ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: destinationDetailsExpanded
+                                    ? 'Show more map'
+                                    : 'Expand destination details',
+                                isSelected: destinationDetailsExpanded,
+                                onPressed: () => setState(
+                                  () => destinationDetailsExpanded =
+                                      !destinationDetailsExpanded,
+                                ),
+                                icon: const AppIcon(AppIcons.expand_less),
+                                selectedIcon: const AppIcon(
+                                  AppIcons.expand_more,
                                 ),
                               ),
                               IconButton(
@@ -1070,14 +1100,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                               ),
                             ],
                           ),
-                          if (selected.stop.address.isNotEmpty)
-                            Text(
-                              selected.stop.address,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          if (selected.place != null)
-                            Text(selected.place!.category),
                           TextButton.icon(
                             onPressed: () => choose(startingPoint: true),
                             icon: const AppIcon(AppIcons.route_outlined),
@@ -1089,16 +1111,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (route != null) ...[
-                            Text(
-                              '${tripDuration(route!.seconds)} · ${(route!.meters / 1000).toStringAsFixed(1)} km',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const Text(
-                              'Driving estimate · excludes live traffic',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ],
                           Wrap(
                             spacing: 8,
                             runSpacing: 4,
@@ -1154,6 +1166,25 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 ),
                             ],
                           ),
+                          const SizedBox(height: 8),
+                          if (route != null) ...[
+                            Text(
+                              '${tripDuration(route!.seconds)} · ${(route!.meters / 1000).toStringAsFixed(1)} km',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const Text(
+                              'Driving estimate · excludes live traffic',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ],
+                          if (selected.stop.address.isNotEmpty)
+                            Text(
+                              selected.stop.address,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          if (selected.place != null)
+                            Text(selected.place!.category),
                           WeatherCard(
                             latitude: selected.stop.latitude!,
                             longitude: selected.stop.longitude!,

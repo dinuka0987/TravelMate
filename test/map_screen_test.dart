@@ -192,6 +192,47 @@ void main() {
     },
   );
 
+  testWidgets('selecting a location keeps the map primary on a phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await mount(tester);
+
+    final map = find.byKey(const ValueKey('map_canvas'));
+    final initialHeight = tester.getSize(map).height;
+    await tester.tapAt(tester.getCenter(map));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    final panel = find.byKey(const ValueKey('map_destination_panel'));
+    final compactHeight = tester.getSize(map).height;
+    expect(compactHeight, greaterThan(initialHeight * .60));
+    expect(compactHeight, greaterThan(tester.getSize(panel).height));
+    expect(find.text('Add to plan').hitTestable(), findsOneWidget);
+    final marker = tester
+        .widget<MarkerLayer>(find.byType(MarkerLayer))
+        .markers
+        .single
+        .point;
+
+    await tester.tap(find.byTooltip('Expand destination details'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(map).height, lessThan(compactHeight));
+    expect(tester.getSize(map).height, greaterThan(150));
+    expect(
+      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.single.point,
+      marker,
+    );
+
+    await tester.tap(find.byTooltip('Show more map'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(map).height, closeTo(compactHeight, 1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'tapping a catalogue destination opens its name and full details action',
     (tester) async {
