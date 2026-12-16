@@ -715,11 +715,8 @@ void main() {
     'Packing replaces Saved and lists and items support participant counts and CRUD',
     (tester) async {
       await launch(tester);
-      expect(
-        find.widgetWithText(NavigationDestination, 'Packing'),
-        findsOneWidget,
-      );
-      expect(find.widgetWithText(NavigationDestination, 'Saved'), findsNothing);
+      expect(find.byTooltip('Packing'), findsOneWidget);
+      expect(find.byTooltip('Saved'), findsNothing);
       expect(find.text('New list'), findsNothing);
       repository.listsById['weekend'] = const PackingList(
         id: 'weekend',

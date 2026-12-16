@@ -97,8 +97,17 @@ void main() {
       ['Home', 'Plans', 'Map', 'Packing', 'Profile'],
     );
     expect(find.text('Saved'), findsNothing);
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
+    final dock = tester.getRect(find.byType(NavigationBar));
+    final selected = tester.getRect(
+      find.byKey(const ValueKey('dock_selection')),
+    );
+    expect(selected.right, closeTo(dock.right, 1));
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      4,
+    );
     expect(find.byType(AppBar), findsNothing);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Settings'));
     await tester.pumpAndSettle();
@@ -112,7 +121,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Home'));
+    await tester.tap(find.byTooltip('Home'));
     await tester.pumpAndSettle();
     expect(find.text('Recommended Places'), findsOneWidget);
   });
@@ -138,10 +147,20 @@ void main() {
     preferences.completed = true;
     await launch(tester);
     final bar = tester.getSize(find.byType(NavigationBar));
-    expect(bar.height, 64);
+    expect(bar.height, 56);
     final dock = tester.getRect(find.byType(NavigationBar));
     expect(dock.left, greaterThan(0));
     expect(dock.bottom, lessThan(844 - 24));
+    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(nav.labelBehavior, NavigationDestinationLabelBehavior.alwaysHide);
+    expect(nav.indicatorColor, Colors.transparent);
+    final selected = tester.getRect(
+      find.byKey(const ValueKey('dock_selection')),
+    );
+    expect(selected.left, closeTo(dock.left, 1));
+    expect(selected.top, closeTo(dock.top, 1));
+    expect(selected.bottom, closeTo(dock.bottom, 1));
+    expect(selected.width, closeTo(dock.width / 5, 1));
     final carousel = find.byKey(const Key('place_carousel'));
     expect(tester.widget<ListView>(carousel).scrollDirection, Axis.horizontal);
     await tester.ensureVisible(carousel);

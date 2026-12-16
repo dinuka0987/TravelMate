@@ -249,7 +249,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Profile'));
+      await tester.tap(find.byTooltip('Profile'));
       await tester.pumpAndSettle();
       expect(find.text('Connect TravelMate to Firebase'), findsOneWidget);
       expect(find.text('Continue with Google'), findsNothing);
@@ -288,7 +288,7 @@ void main() {
     appRouter.go('/search');
     await tester.pumpAndSettle();
     expect(appRouter.routeInformationProvider.value.uri.path, '/plans');
-    expect(find.text('Plans'), findsOneWidget);
+    expect(find.byTooltip('Plans'), findsOneWidget);
     expect(find.text('Search'), findsNothing);
     expect(find.text('Connect TravelMate to Firebase'), findsOneWidget);
     expect(tester.takeException(), isNull);

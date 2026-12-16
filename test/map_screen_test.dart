@@ -124,13 +124,13 @@ void main() {
     expect(find.text('Add'), findsNothing);
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.byTooltip('Settings'), findsNothing);
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('Add a place'), findsNothing);
     appRouter.go('/add-place');
     await tester.pumpAndSettle();
     expect(appRouter.routeInformationProvider.value.uri.path, '/profile');
-    await tester.tap(find.text('Map'));
+    await tester.tap(find.byTooltip('Map'));
     await tester.pumpAndSettle();
     expect(find.byType(MapScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
