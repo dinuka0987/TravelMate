@@ -99,85 +99,89 @@ class _ProfileContent extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AtlasPanel(
+                    key: const ValueKey('profile_passport'),
                     radius: 30,
                     photo: Image.asset(
-                      'assets/images/ella.jpg',
+                      'assets/images/haputale-passport.jpg',
                       fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
+                      alignment: const Alignment(.24, .34),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Text(
-                          'TRAVELER PASSPORT',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(
-                                color: const Color(0xffe5fd62),
-                                letterSpacing: 1.4,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Text(
+                            'TRAVELER PASSPORT',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: const Color(0xffe5fd62),
+                                  letterSpacing: 1.4,
+                                ),
+                          ),
+                          const SizedBox(height: 14),
+                          CircleAvatar(
+                            radius: 53,
+                            backgroundColor: const Color(0xffe5fd62),
+                            child: ClipOval(
+                              child: SizedBox(
+                                width: 100,
+                                height: 100,
+                                child: profile.photoPath.isNotEmpty
+                                    ? StoragePhoto(
+                                        path: profile.photoPath,
+                                        label: 'Your profile photo',
+                                      )
+                                    : profile.googlePhotoUrl.isNotEmpty
+                                    ? Image.network(
+                                        profile.googlePhotoUrl,
+                                        semanticLabel: 'Your profile photo',
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stack) =>
+                                            const AppIcon(
+                                              AppIcons.person,
+                                              size: 39,
+                                              color: Color(0xff09232c),
+                                            ),
+                                      )
+                                    : const AppIcon(
+                                        AppIcons.person,
+                                        size: 39,
+                                        color: Color(0xff09232c),
+                                      ),
                               ),
-                        ),
-                        const SizedBox(height: 14),
-                        CircleAvatar(
-                          radius: 53,
-                          backgroundColor: const Color(0xffe5fd62),
-                          child: ClipOval(
-                            child: SizedBox(
-                              width: 100,
-                              height: 100,
-                              child: profile.photoPath.isNotEmpty
-                                  ? StoragePhoto(
-                                      path: profile.photoPath,
-                                      label: 'Your profile photo',
-                                    )
-                                  : profile.googlePhotoUrl.isNotEmpty
-                                  ? Image.network(
-                                      profile.googlePhotoUrl,
-                                      semanticLabel: 'Your profile photo',
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (context, error, stack) =>
-                                          const AppIcon(
-                                            AppIcons.person,
-                                            size: 39,
-                                            color: Color(0xff09232c),
-                                          ),
-                                    )
-                                  : const AppIcon(
-                                      AppIcons.person,
-                                      size: 39,
-                                      color: Color(0xff09232c),
-                                    ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 13),
-                        Text(
-                          profile.name,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: 'Instrument Serif',
-                            height: 1.05,
-                            fontSize: 39,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            backgroundColor: const Color(0x9931474b),
-                            side: const BorderSide(color: Colors.white70),
-                          ),
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  EditProfileScreen(profile: profile),
+                          const SizedBox(height: 13),
+                          Text(
+                            profile.name,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Instrument Serif',
+                              height: 1.05,
+                              fontSize: 39,
+                              color: Colors.white,
                             ),
                           ),
-                          child: const Text('Edit profile'),
-                        ),
-                      ],
+                          const SizedBox(height: 14),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              backgroundColor: const Color(0x9931474b),
+                              side: const BorderSide(color: Colors.white70),
+                            ),
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    EditProfileScreen(profile: profile),
+                              ),
+                            ),
+                            child: const Text('Edit profile'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SectionLabel('Contact details'),

@@ -20,4 +20,5 @@ const bundledPhotoNames = <String, String>{
   'assets/images/mirissa-coast.jpg': 'Mirissa coastline',
   'assets/images/sigiriya.jpg': 'Sigiriya rock',
   'assets/images/sigiriya-view.jpg': 'Sigiriya landscape',
+  'assets/images/haputale-passport.jpg': 'Haputale — tea fields and trees',
 };
