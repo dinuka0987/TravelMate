@@ -438,6 +438,14 @@ void main() {
       expect(find.text('Explore'), findsNothing);
       await tap(tester, find.text('List a'));
       expect(router.routeInformationProvider.value.uri.path, '/packing/a');
+      expect(
+        find.image(const AssetImage('assets/images/packing-horton-hikers.jpg')),
+        findsOneWidget,
+      );
+      expect(
+        find.image(const AssetImage('assets/images/sigiriya.jpg')),
+        findsNothing,
+      );
       await tap(tester, find.byTooltip('Back to Packing'));
       final a = find.byKey(const Key('packing_list_a'));
       final c = find.byKey(const Key('packing_list_c'));

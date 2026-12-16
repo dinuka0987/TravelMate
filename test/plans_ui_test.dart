@@ -388,6 +388,14 @@ void main() {
       await tester.tap(find.text('Trip a'));
       await tester.pumpAndSettle();
       expect(appRouter.routeInformationProvider.value.uri.path, '/plans/a');
+      expect(
+        find.image(const AssetImage('assets/images/trip-tea-country-road.jpg')),
+        findsOneWidget,
+      );
+      expect(
+        find.image(const AssetImage('assets/images/ella.jpg')),
+        findsNothing,
+      );
       expect(repository.plans['a']!.selected, isFalse);
       await tap(tester, 'All travel plans');
       final a = find.byKey(const Key('plan_card_a'));

@@ -637,7 +637,7 @@ class _PackingDetailsScreenState extends ConsumerState<PackingDetailsScreen> {
                   title: list.title,
                   kicker: 'PACKING CHECKLIST',
                   description: list.participantLabel,
-                  photo: 'sigiriya.jpg',
+                  photo: 'packing-horton-hikers.jpg',
                   leading: IconButton(
                     tooltip: 'Back to Packing',
                     style: IconButton.styleFrom(

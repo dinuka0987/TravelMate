@@ -17,6 +17,10 @@ const bundledPhotoNames = <String, String>{
   'assets/images/ella.jpg': 'Ella railway station',
   'assets/images/ella-bridge.jpg': 'Ella — Nine Arches Bridge',
   'assets/images/mirissa.jpg': 'Mirissa Beach',
+  'assets/images/packing-horton-hikers.jpg':
+      'Hikers on the trail at Horton Plains',
+  'assets/images/trip-tea-country-road.jpg':
+      'A road through the tea hills of Nuwara Eliya',
   'assets/images/mirissa-coast.jpg': 'Mirissa coastline',
   'assets/images/sigiriya.jpg': 'Sigiriya rock',
   'assets/images/sigiriya-view.jpg': 'Sigiriya landscape',
