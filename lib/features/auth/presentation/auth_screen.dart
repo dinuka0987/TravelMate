@@ -105,9 +105,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
+              constraints: const BoxConstraints(maxWidth: 480),
               child: AutofillGroup(
                 child: Form(
                   key: _form,
@@ -115,32 +116,45 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: Image.asset(
-                          'assets/images/sigiriya-view.jpg',
-                          height: reset ? 92 : 132,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          excludeFromSemantics: true,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        reset
+                      _AuthMasthead(
+                        title: reset
                             ? 'Reset your password'
                             : register
                             ? 'Create your account'
                             : 'Welcome to TravelMate',
-                        style: Theme.of(context).textTheme.headlineMedium,
+                        eyebrow: reset
+                            ? 'ACCOUNT RECOVERY'
+                            : register
+                            ? 'YOUR TRAVEL JOURNAL'
+                            : 'THE TRAVEL CLUB',
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 22),
+                      Text(
+                        reset
+                            ? 'Enter the email you use for TravelMate.'
+                            : register
+                            ? 'Make a space for the places you want to go.'
+                            : 'Your saved places and travel plans are waiting.',
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 18),
                       if (!ready || session.hasError) ...[
-                        Text(
-                          !ready
-                              ? 'Sign-in is temporarily unavailable. Please reopen the app and try again.'
-                              : 'Your session could not be checked. Please retry.',
-                          textAlign: TextAlign.center,
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: colors.errorContainer,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              !ready
+                                  ? 'Sign-in is temporarily unavailable. Please reopen the app and try again.'
+                                  : 'Your session could not be checked. Please retry.',
+                              style: TextStyle(color: colors.onErrorContainer),
+                            ),
+                          ),
                         ),
                         if (session.hasError)
                           TextButton(
@@ -304,8 +318,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                       if (!reset) ...[
                         const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Text('or', textAlign: TextAlign.center),
+                          padding: EdgeInsets.symmetric(vertical: 14),
+                          child: Row(
+                            children: [
+                              Expanded(child: Divider()),
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 12),
+                                child: Text('or'),
+                              ),
+                              Expanded(child: Divider()),
+                            ],
+                          ),
                         ),
                         OutlinedButton.icon(
                           onPressed: enabled
@@ -340,4 +363,78 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       ),
     );
   }
+}
+
+class _AuthMasthead extends StatelessWidget {
+  const _AuthMasthead({required this.title, required this.eyebrow});
+  final String title;
+  final String eyebrow;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(30),
+    child: Stack(
+      children: [
+        Positioned.fill(
+          child: Image.asset(
+            'assets/images/sigiriya-view.jpg',
+            fit: BoxFit.cover,
+            alignment: const Alignment(0, -.3),
+            excludeFromSemantics: true,
+          ),
+        ),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [Color(0x7509232c), Color(0xf009232c)],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(21, 24, 21, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const AppIcon(
+                    AppIcons.travel_explore,
+                    size: 20,
+                    color: Color(0xffe5fd62),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      eyebrow,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: const Color(0xffe5fd62),
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 39,
+                    height: 1,
+                    fontFamily: 'Instrument Serif',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

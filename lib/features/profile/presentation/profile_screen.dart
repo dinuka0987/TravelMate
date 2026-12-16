@@ -24,29 +24,20 @@ class ProfileScreen extends StatelessWidget {
     children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-        child: Row(
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                'Profile',
-                style: Theme.of(context).textTheme.headlineMedium,
+            Text('Profile', style: Theme.of(context).textTheme.displaySmall),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
               ),
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SettingsScreen(),
-                    ),
-                  ),
-                  icon: const AppIcon(AppIcons.settings_outlined),
-                  label: const Text('Settings'),
-                ),
-              ),
+              icon: const AppIcon(AppIcons.settings_outlined),
+              label: const Text('Settings'),
             ),
           ],
         ),
@@ -102,27 +93,34 @@ class _ProfileContent extends ConsumerWidget {
             }
             final savedCount = ref.watch(savedIdsProvider);
             final visitedCount = ref.watch(visitedIdsProvider);
-            return ListView(
+            return SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 22,
-                    horizontal: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AtlasPanel(
+                    radius: 30,
+                    photo: Image.asset(
+                      'assets/images/ella.jpg',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                    ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
+                        Text(
+                          'TRAVELER PASSPORT',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: const Color(0xffe5fd62),
+                                letterSpacing: 1.4,
+                              ),
+                        ),
+                        const SizedBox(height: 14),
                         CircleAvatar(
                           radius: 53,
-                          backgroundColor: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerLow,
+                          backgroundColor: const Color(0xffe5fd62),
                           child: ClipOval(
                             child: SizedBox(
                               width: 100,
@@ -140,108 +138,127 @@ class _ProfileContent extends ConsumerWidget {
                                       errorBuilder: (context, error, stack) =>
                                           const AppIcon(
                                             AppIcons.person,
-                                            size: 72,
+                                            size: 39,
+                                            color: Color(0xff09232c),
                                           ),
                                     )
-                                  : const AppIcon(AppIcons.person, size: 72),
+                                  : const AppIcon(
+                                      AppIcons.person,
+                                      size: 39,
+                                      color: Color(0xff09232c),
+                                    ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 13),
                         Text(
                           profile.name,
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineMedium,
+                          style: const TextStyle(
+                            fontFamily: 'Instrument Serif',
+                            height: 1.05,
+                            fontSize: 39,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: const Color(0x9931474b),
+                            side: const BorderSide(color: Colors.white70),
+                          ),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  EditProfileScreen(profile: profile),
+                            ),
+                          ),
+                          child: const Text('Edit profile'),
                         ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => EditProfileScreen(profile: profile),
-                    ),
-                  ),
-                  child: const Text('Edit profile'),
-                ),
-                const SectionLabel('Contact details'),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const AtlasIconTile(AppIcons.email_outlined),
-                        title: const Text('Email'),
-                        subtitle: Text(profile.email),
-                      ),
-                      ListTile(
-                        leading: const AtlasIconTile(AppIcons.phone_outlined),
-                        title: const Text('Mobile number'),
-                        subtitle: Text(
-                          profile.mobileNumber.isEmpty
-                              ? 'Not added'
-                              : profile.mobileNumber,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SectionLabel('Your places'),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final tiles = <Widget>[
-                      ListTile(
-                        leading: const AtlasIconTile(AppIcons.bookmark_border),
-                        title: const Text('Saved places'),
-                        subtitle: _count(savedCount),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (context) => AtlasPage(
-                              appBar: AtlasAppBar(
-                                title: const Text('Saved places'),
-                              ),
-                              body: const TravelList(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      ListTile(
-                        leading: const AtlasIconTile(
-                          AppIcons.check_circle_outline,
-                        ),
-                        title: const Text('Visited places'),
-                        subtitle: _count(visitedCount),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (context) => AtlasPage(
-                              appBar: AtlasAppBar(
-                                title: const Text('Visited places'),
-                              ),
-                              body: const TravelList(visited: true),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ];
-                    if (constraints.maxWidth < 320 ||
-                        MediaQuery.textScalerOf(context).scale(14) > 18) {
-                      return Column(children: tiles);
-                    }
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const SectionLabel('Contact details'),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Column(
                       children: [
-                        for (final tile in tiles)
-                          Expanded(child: Card(child: tile)),
+                        ListTile(
+                          leading: const AtlasIconTile(AppIcons.email_outlined),
+                          title: const Text('Email'),
+                          subtitle: Text(profile.email),
+                        ),
+                        const Divider(height: 1, indent: 72, endIndent: 16),
+                        ListTile(
+                          leading: const AtlasIconTile(AppIcons.phone_outlined),
+                          title: const Text('Mobile number'),
+                          subtitle: Text(
+                            profile.mobileNumber.isEmpty
+                                ? 'Not added'
+                                : profile.mobileNumber,
+                          ),
+                        ),
                       ],
-                    );
-                  },
-                ),
-              ],
+                    ),
+                  ),
+                  const SectionLabel('Your places'),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final tiles = <Widget>[
+                        ListTile(
+                          leading: const AtlasIconTile(
+                            AppIcons.bookmark_border,
+                          ),
+                          title: const Text('Saved places'),
+                          subtitle: _count(savedCount),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (context) => AtlasPage(
+                                appBar: AtlasAppBar(
+                                  title: const Text('Saved places'),
+                                ),
+                                body: const TravelList(),
+                              ),
+                            ),
+                          ),
+                        ),
+                        ListTile(
+                          leading: const AtlasIconTile(
+                            AppIcons.check_circle_outline,
+                          ),
+                          title: const Text('Visited places'),
+                          subtitle: _count(visitedCount),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (context) => AtlasPage(
+                                appBar: AtlasAppBar(
+                                  title: const Text('Visited places'),
+                                ),
+                                body: const TravelList(visited: true),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ];
+                      if (constraints.maxWidth < 320 ||
+                          MediaQuery.textScalerOf(context).scale(14) > 18) {
+                        return Column(children: tiles);
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final tile in tiles)
+                            Expanded(child: Card(child: tile)),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
             );
           },
         );

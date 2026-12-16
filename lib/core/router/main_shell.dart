@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
@@ -81,49 +83,102 @@ class MainShell extends StatelessWidget {
               ],
             ),
       body: SafeArea(top: hideTopBar, bottom: false, child: child),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: NavigationBar(
-              animationDuration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
+      extendBody: location == '/',
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : _FloatingDock(
               selectedIndex: getSelectedIndex(location),
-              onDestinationSelected: (index) {
-                context.go(paths[index]);
-              },
-              destinations: const [
-                NavigationDestination(
-                  icon: AppIcon(AppIcons.travel_explore),
-                  label: 'Home',
-                ),
-                NavigationDestination(
-                  icon: AppIcon(AppIcons.calendar_today_outlined),
-                  label: 'Plans',
-                ),
-                NavigationDestination(
-                  icon: AppIcon(AppIcons.map_outlined),
-                  label: 'Map',
-                ),
-                NavigationDestination(
-                  icon: AppIcon(AppIcons.backpack_outlined),
-                  label: 'Packing',
-                ),
-                NavigationDestination(
-                  icon: AppIcon(AppIcons.account_circle_outlined),
-                  label: 'Profile',
+              onSelect: (index) => context.go(paths[index]),
+            ),
+    );
+  }
+}
+
+/// Keep Flutter's accessible destination semantics and keyboard handling, while
+/// replacing its opaque edge-to-edge treatment with one bounded glass surface.
+class _FloatingDock extends StatelessWidget {
+  const _FloatingDock({required this.selectedIndex, required this.onSelect});
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final contrast = MediaQuery.highContrastOf(context);
+    final viewBottom = MediaQuery.viewPaddingOf(context).bottom;
+    final paddingBottom = MediaQuery.paddingOf(context).bottom;
+    final bottom = viewBottom > paddingBottom ? viewBottom : paddingBottom;
+    const radius = BorderRadius.all(Radius.circular(36));
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 4, 12, bottom + 8),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.lagoonInk.withValues(alpha: .19),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
                 ),
               ],
+            ),
+            child: ClipRRect(
+              borderRadius: radius,
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                enabled: !contrast,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow.withValues(
+                      alpha: contrast ? 1 : (dark ? .86 : .82),
+                    ),
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: colors.outlineVariant.withValues(alpha: .86),
+                    ),
+                  ),
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    removeBottom: true,
+                    child: NavigationBar(
+                      animationDuration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 190),
+                      selectedIndex: selectedIndex,
+                      onDestinationSelected: onSelect,
+                      destinations: const [
+                        NavigationDestination(
+                          icon: AppIcon(AppIcons.home_outlined),
+                          label: 'Home',
+                        ),
+                        NavigationDestination(
+                          icon: AppIcon(AppIcons.calendar_today_outlined),
+                          label: 'Plans',
+                        ),
+                        NavigationDestination(
+                          icon: AppIcon(AppIcons.map_outlined),
+                          label: 'Map',
+                        ),
+                        NavigationDestination(
+                          icon: AppIcon(AppIcons.backpack_outlined),
+                          label: 'Packing',
+                        ),
+                        NavigationDestination(
+                          icon: AppIcon(AppIcons.account_circle_outlined),
+                          label: 'Profile',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

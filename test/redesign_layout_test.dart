@@ -25,10 +25,10 @@ void main() {
 
     final light = travelMateTheme(Brightness.light);
     final dark = travelMateTheme(Brightness.dark);
-    expect(light.scaffoldBackgroundColor, const Color(0xfff7f5ef));
-    expect(dark.scaffoldBackgroundColor, const Color(0xff171f1b));
-    expect(light.colorScheme.primary, const Color(0xff244b40));
-    expect(dark.colorScheme.primary, const Color(0xffa8c3ad));
+    expect(light.scaffoldBackgroundColor, const Color(0xfff6f7f2));
+    expect(dark.scaffoldBackgroundColor, const Color(0xff091d24));
+    expect(light.colorScheme.primary, const Color(0xff073748));
+    expect(dark.colorScheme.primary, const Color(0xffa3d8d5));
 
     for (final theme in [light, dark]) {
       final colors = theme.colorScheme;

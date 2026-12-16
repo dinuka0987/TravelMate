@@ -1,8 +1,9 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/widgets/app_icon.dart';
-import '../../../core/widgets/atlas_surfaces.dart';
-import '../../../core/theme/app_colors.dart';
 
 class WelcomeGuide extends StatefulWidget {
   const WelcomeGuide({super.key, required this.onComplete});
@@ -19,8 +20,8 @@ class _WelcomeGuideState extends State<WelcomeGuide> {
   bool _saving = false;
 
   static const _photos = [
-    'mirissa-coast',
     'ella-bridge',
+    'mirissa-coast',
     'sigiriya-view',
     'ella',
     'mirissa',
@@ -46,9 +47,9 @@ class _WelcomeGuideState extends State<WelcomeGuide> {
     ),
     (
       icon: AppIcons.people_outline,
-      label: 'Share Your Experiences',
+      label: 'Bring Your Friends',
       title: 'Travel Together',
-      text: 'Share your favorite places, rate destinations, add reviews, and help other travelers discover new experiences.',
+      text: 'Share your itinerary and pack together with friends, so everyone can see what’s planned and what’s ready.',
     ),
     (
       icon: AppIcons.travel_explore,
@@ -75,139 +76,296 @@ class _WelcomeGuideState extends State<WelcomeGuide> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
+    const ink = Color(0xff09232c);
+    const citron = Color(0xffe5fd62);
+    final theme = Theme.of(context);
+    final motion = MediaQuery.disableAnimationsOf(context);
+    final duration = motion ? Duration.zero : const Duration(milliseconds: 260);
+    final highContrast = MediaQuery.highContrastOf(context);
+    final stepNumber = 'Step ${_page + 1} of ${_steps.length}';
+    void pageTo(int page) {
+      if (motion) {
+        _controller.jumpToPage(page);
+      } else {
+        _controller.animateToPage(
+          page,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: ink,
+      ),
+      child: Scaffold(
+        backgroundColor: ink,
+        body: Stack(
+          fit: StackFit.expand,
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _saving ? null : _finish,
-                child: const Text('Skip guide'),
+            AnimatedSwitcher(
+              duration: duration,
+              layoutBuilder: (current, previous) => Stack(
+                fit: StackFit.expand,
+                children: [...previous, ?current],
+              ),
+              child: Image.asset(
+                'assets/images/${_photos[_page]}.jpg',
+                key: ValueKey(_photos[_page]),
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, -.25),
+                excludeFromSemantics: true,
               ),
             ),
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: _steps.length,
-                onPageChanged: (page) => setState(() => _page = page),
-                itemBuilder: (context, index) {
-                  final step = _steps[index];
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 8,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AtlasPanel(
-                          photo: Image.asset(
-                            'assets/images/${_photos[index]}.jpg',
-                            fit: BoxFit.cover,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xa009232c),
+                    ink.withValues(alpha: highContrast ? .72 : .04),
+                    ink.withValues(alpha: highContrast ? .91 : .89),
+                    ink,
+                  ],
+                  stops: const [0, .24, .71, 1],
+                ),
+              ),
+            ),
+            SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const AppIcon(
+                            AppIcons.explore_outlined,
+                            color: citron,
+                            size: 26,
                           ),
-                          child: SizedBox(
-                            width: double.infinity,
-                            height: (MediaQuery.sizeOf(context).height * .35)
-                                .clamp(94, 280),
-                            child: Align(
-                              alignment: Alignment.bottomLeft,
-                              child: Row(
-                                children: [
-                                  AppIcon(
-                                    step.icon,
-                                    color: AppColors.sand,
-                                    size: 24,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      step.label,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelLarge
-                                          ?.copyWith(color: AppColors.white),
-                                    ),
-                                  ),
-                                ],
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'TravelMate',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          step.title,
-                          style: Theme.of(context).textTheme.displaySmall,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          step.text,
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 6),
-              child: LinearProgressIndicator(
-                value: (_page + 1) / _steps.length,
-                minHeight: 4,
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            Text(
-              'Step ${_page + 1} of ${_steps.length}',
-              semanticsLabel: 'Guide step ${_page + 1} of ${_steps.length}',
-            ),
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Row(
-                children: [
-                  if (_page > 0)
-                    TextButton(
-                      onPressed: _saving
-                          ? null
-                          : () => _controller.previousPage(
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? const Duration(milliseconds: 1)
-                                  : const Duration(milliseconds: 250),
-                              curve: Curves.easeOut,
+                          Flexible(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(30),
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(
+                                  sigmaX: 12,
+                                  sigmaY: 12,
+                                ),
+                                child: TextButton(
+                                  style: TextButton.styleFrom(
+                                    backgroundColor: ink.withValues(
+                                      alpha: highContrast ? 1 : .58,
+                                    ),
+                                    foregroundColor: Colors.white,
+                                    disabledForegroundColor: Colors.white70,
+                                    minimumSize: const Size(48, 48),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    side: const BorderSide(
+                                      color: Colors.white30,
+                                    ),
+                                  ),
+                                  onPressed: _saving ? null : _finish,
+                                  child: const Text(
+                                    'Skip guide',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
                             ),
-                      child: const Text('Back'),
-                    ),
-                  if (_page > 0) const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _saving
-                          ? null
-                          : () {
-                              if (_page == _steps.length - 1) {
-                                _finish();
-                              } else {
-                                _controller.nextPage(
-                                  duration:
-                                      MediaQuery.disableAnimationsOf(context)
-                                      ? const Duration(milliseconds: 1)
-                                      : const Duration(milliseconds: 250),
-                                  curve: Curves.easeOut,
-                                );
-                              }
-                            },
-                      child: Text(
-                        _saving
-                            ? 'Opening…'
-                            : _page == _steps.length - 1
-                            ? 'Get Started'
-                            : 'Next',
+                          ),
+                        ],
                       ),
-                    ),
+                      Expanded(
+                        child: PageView.builder(
+                          controller: _controller,
+                          itemCount: _steps.length,
+                          onPageChanged: (page) => setState(() => _page = page),
+                          itemBuilder: (context, index) {
+                            final step = _steps[index];
+                            return LayoutBuilder(
+                              builder: (context, bounds) =>
+                                  SingleChildScrollView(
+                                    padding: const EdgeInsets.only(
+                                      top: 18,
+                                      bottom: 20,
+                                    ),
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        minHeight: (bounds.maxHeight - 38)
+                                            .clamp(0, double.infinity),
+                                      ),
+                                      child: Align(
+                                        alignment: Alignment.bottomLeft,
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                AppIcon(
+                                                  step.icon,
+                                                  color: citron,
+                                                  size: 19,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    step.label,
+                                                    style: theme
+                                                        .textTheme
+                                                        .labelLarge
+                                                        ?.copyWith(
+                                                          color: citron,
+                                                          letterSpacing: .6,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 11),
+                                            Semantics(
+                                              header: true,
+                                              child: Text(
+                                                step.title,
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontFamily:
+                                                      'Instrument Serif',
+                                                  fontSize:
+                                                      bounds.maxWidth >= 460
+                                                      ? 68
+                                                      : 53,
+                                                  height: .97,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Text(
+                                              step.text,
+                                              style: theme.textTheme.bodyLarge
+                                                  ?.copyWith(
+                                                    color: const Color(
+                                                      0xffe5ece8,
+                                                    ),
+                                                    height: 1.45,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                            );
+                          },
+                        ),
+                      ),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          stepNumber,
+                          semanticsLabel:
+                              'Guide step ${_page + 1} of ${_steps.length}',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      ExcludeSemantics(
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < _steps.length; i++) ...[
+                              if (i != 0) const SizedBox(width: 5),
+                              Expanded(
+                                child: AnimatedContainer(
+                                  duration: duration,
+                                  height: 3,
+                                  decoration: BoxDecoration(
+                                    color: i <= _page ? citron : Colors.white38,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 17),
+                      Row(
+                        children: [
+                          if (_page > 0) ...[
+                            Flexible(
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  disabledForegroundColor: Colors.white70,
+                                  side: const BorderSide(color: Colors.white54),
+                                  minimumSize: const Size(48, 54),
+                                ),
+                                onPressed: _saving
+                                    ? null
+                                    : () => pageTo(_page - 1),
+                                child: const Text('Back'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: citron,
+                                foregroundColor: ink,
+                                disabledBackgroundColor: const Color(
+                                  0xff45666c,
+                                ),
+                                disabledForegroundColor: Colors.white,
+                                minimumSize: const Size(48, 54),
+                              ),
+                              onPressed: _saving
+                                  ? null
+                                  : () {
+                                      if (_page == _steps.length - 1) {
+                                        _finish();
+                                      } else {
+                                        pageTo(_page + 1);
+                                      }
+                                    },
+                              child: Text(
+                                _saving
+                                    ? 'Opening…'
+                                    : _page == _steps.length - 1
+                                    ? 'Get Started'
+                                    : 'Next',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ],

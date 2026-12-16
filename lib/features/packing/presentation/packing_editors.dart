@@ -1,3 +1,4 @@
+import '../../plans/presentation/expedition_surfaces.dart';
 import '../../../core/widgets/atlas_surfaces.dart';
 
 import 'package:flutter/material.dart';
@@ -110,6 +111,12 @@ class _ListEditorState extends ConsumerState<_ListEditor> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const ExpeditionNote(
+                    icon: AppIcons.backpack_outlined,
+                    title: 'List setup',
+                    copy: 'Give the list a name and connect it to a trip.',
+                  ),
+                  const SizedBox(height: 18),
                   TextFormField(
                     controller: title,
                     enabled: !busy,
@@ -259,6 +266,12 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const ExpeditionNote(
+                  icon: AppIcons.check_circle_outline,
+                  title: 'Item details',
+                  copy: 'Decide what to bring and how much the group needs.',
+                ),
+                const SizedBox(height: 18),
                 TextFormField(
                   controller: name,
                   enabled: !busy,

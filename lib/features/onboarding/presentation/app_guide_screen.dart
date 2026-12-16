@@ -219,8 +219,45 @@ class _AppGuideScreenState extends State<AppGuideScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          if (_query.isEmpty) ...[
+            AtlasPanel(
+              radius: 27,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'TRAVELMATE FIELD GUIDE',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: const Color(0xffe5fd62),
+                      letterSpacing: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  const Text(
+                    'Find your way',
+                    style: TextStyle(
+                      fontFamily: 'Instrument Serif',
+                      height: 1,
+                      fontSize: 39,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Short answers for every part of the journey.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: const Color(0xffe5ece8)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           if (topics.isEmpty)
-            const Text('No matching guide topics. Try another word.'),
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No matching guide topics. Try another word.'),
+            ),
           for (final topic in topics)
             Card(
               margin: const EdgeInsets.only(bottom: 12),

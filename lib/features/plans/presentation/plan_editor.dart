@@ -1,3 +1,4 @@
+import 'expedition_surfaces.dart';
 import '../../../core/widgets/atlas_surfaces.dart';
 
 import 'package:flutter/material.dart';
@@ -109,6 +110,13 @@ class _PlanEditorState extends ConsumerState<PlanEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const ExpeditionNote(
+              icon: AppIcons.event_note_outlined,
+              title: 'Trip essentials',
+              copy:
+                  'Set the departure before you start building the itinerary.',
+            ),
+            const SizedBox(height: 18),
             TextFormField(
               key: const Key('plan_title'),
               controller: _title,

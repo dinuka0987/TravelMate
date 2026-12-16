@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_colors.dart';
+
 import '../../../core/services/external_links.dart';
+import '../../../core/widgets/app_icon.dart';
 import '../data/weather_repository.dart';
 import '../domain/current_weather.dart';
 
@@ -89,65 +90,113 @@ class _WeatherCardState extends ConsumerState<WeatherCard>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(currentWeatherProvider(location));
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final tint = dark ? AppColors.darkBrand : AppColors.information;
-    return Card(
-      color: dark ? AppColors.darkElevated : AppColors.informationBackground,
+    final theme = Theme.of(context);
+    const ivory = Color(0xfff6f7f2);
+    const citron = Color(0xffe5fd62);
+    return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            state.when(
-              skipLoadingOnRefresh: false,
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: LinearProgressIndicator(),
-              ),
-              error: (_, _) => const Text('Weather unavailable'),
-              data: (weather) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${weather.temperature.round()}°C · ${weather.description}',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(color: tint),
-                    ),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 4,
-                      children: [
-                        if (weather.feelsLike != null)
-                          Text('Feels like ${weather.feelsLike!.round()}°C'),
-                        if (weather.humidity != null)
-                          Text('Humidity ${weather.humidity!.round()}%'),
-                        if (weather.windSpeed != null)
-                          Text('Wind ${weather.windSpeed!.round()} km/h'),
-                      ],
-                    ),
-                  ],
-                );
-              },
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: InkWell(
-                onTap: credits,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 2),
-                  child: Text(
-                    'Open-Meteo',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: tint),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          colors: [AppColors.lagoonInk, AppColors.darkElevated],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(13, 12, 13, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const AppIcon(AppIcons.waves, color: citron, size: 17),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  'LOCAL CONDITIONS',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: citron,
+                    letterSpacing: .9,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          state.when(
+            skipLoadingOnRefresh: false,
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: LinearProgressIndicator(
+                color: citron,
+                backgroundColor: Color(0x44ffffff),
+                semanticsLabel: 'Loading weather',
+              ),
             ),
-          ],
-        ),
+            error: (_, _) => Text(
+              'Weather unavailable',
+              style: theme.textTheme.bodyMedium?.copyWith(color: ivory),
+            ),
+            data: (weather) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${weather.temperature.round()}°C · ${weather.description}',
+                  style: theme.textTheme.titleMedium?.copyWith(color: ivory),
+                ),
+                if (weather.feelsLike != null ||
+                    weather.humidity != null ||
+                    weather.windSpeed != null) ...[
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (weather.feelsLike != null)
+                        _Reading('Feels like ${weather.feelsLike!.round()}°C'),
+                      if (weather.humidity != null)
+                        _Reading('Humidity ${weather.humidity!.round()}%'),
+                      if (weather.windSpeed != null)
+                        _Reading('Wind ${weather.windSpeed!.round()} km/h'),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: credits,
+              style: TextButton.styleFrom(foregroundColor: ivory),
+              child: const Text('Open-Meteo'),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _Reading extends StatelessWidget {
+  const _Reading(this.reading);
+  final String reading;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0x20ffffff),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: const Color(0x36ffffff)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      child: Text(
+        reading,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: AppColors.ivory),
+      ),
+    ),
+  );
 }

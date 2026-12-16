@@ -17,11 +17,11 @@ SystemUiOverlayStyle travelMateSystemOverlay(
         ? Brightness.light
         : Brightness.dark,
     statusBarBrightness: lightStatusIcons ? Brightness.dark : Brightness.light,
-    systemNavigationBarColor: colors.surfaceContainerLow,
+    systemNavigationBarColor: Colors.transparent,
     systemNavigationBarIconBrightness: dark
         ? Brightness.light
         : Brightness.dark,
-    systemNavigationBarDividerColor: colors.outlineVariant,
+    systemNavigationBarDividerColor: Colors.transparent,
   );
 }
 
@@ -41,11 +41,12 @@ ThemeData travelMateTheme(Brightness brightness) {
   );
   final text = type.copyWith(
     displaySmall: type.displaySmall?.copyWith(
+      fontFamily: 'Instrument Serif',
       color: colors.primary,
-      fontSize: 26,
-      height: 1.15,
-      letterSpacing: -.6,
-      fontWeight: FontWeight.w700,
+      fontSize: 42,
+      height: 1.02,
+      letterSpacing: -.7,
+      fontWeight: FontWeight.w400,
     ),
     headlineMedium: type.headlineMedium?.copyWith(
       color: colors.primary,
@@ -108,7 +109,7 @@ ThemeData travelMateTheme(Brightness brightness) {
     cardTheme: CardThemeData(
       color: colors.surfaceContainerLow,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
@@ -131,21 +132,21 @@ ThemeData travelMateTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 46),
+        minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(horizontal: 18),
         textStyle: text.labelLarge,
         disabledForegroundColor: disabled,
         disabledBackgroundColor: colors.surfaceContainerHighest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(48, 46),
+        minimumSize: const Size(48, 48),
         side: BorderSide(color: controlBorder),
         foregroundColor: colors.onSurface,
         disabledForegroundColor: disabled,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         textStyle: text.labelLarge,
       ),
     ),
@@ -213,13 +214,14 @@ ThemeData travelMateTheme(Brightness brightness) {
     navigationBarTheme: NavigationBarThemeData(
       height: 64,
       elevation: 0,
-      backgroundColor: colors.surfaceContainerLow,
-      indicatorColor: colors.primaryContainer,
+      backgroundColor: Colors.transparent,
+      indicatorColor: AppColors.citron,
+      indicatorShape: const StadiumBorder(),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           size: 24,
           color: states.contains(WidgetState.selected)
-              ? colors.onPrimaryContainer
+              ? AppColors.lagoonInk
               : colors.onSurfaceVariant,
         ),
       ),

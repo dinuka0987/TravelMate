@@ -2,22 +2,24 @@ import 'package:flutter/material.dart';
 
 /// TravelMate's official palette. Theme roles pair these exact colors for contrast.
 abstract final class AppColors {
-  static const evergreen = Color(0xff244b40);
-  static const forest = Color(0xff356557);
-  static const sage = Color(0xffa8b9a5);
-  static const terracotta = Color(0xffa9573c);
-  static const sand = Color(0xffd9a17e);
+  static const citron = Color(0xffe5fd62);
+  static const lagoonInk = Color(0xff09232c);
+  static const evergreen = Color(0xff073748);
+  static const forest = Color(0xff295a64);
+  static const sage = Color(0xffa6c5c4);
+  static const terracotta = Color(0xff963e39);
+  static const sand = Color(0xffeca38f);
 
-  static const ivory = Color(0xfff7f5ef);
+  static const ivory = Color(0xfff6f7f2);
   static const white = Color(0xffffffff);
-  static const beige = Color(0xffeee9de);
-  static const selected = Color(0xffe5ebe3);
-  static const border = Color(0xffe4ded2);
+  static const beige = Color(0xffe9eeea);
+  static const selected = Color(0xffdbeae8);
+  static const border = Color(0xffd3dfdc);
 
-  static const charcoal = Color(0xff292c28);
-  static const secondaryText = Color(0xff626860);
-  static const muted = Color(0xff858a81);
-  static const disabled = Color(0xffa6aaa2);
+  static const charcoal = Color(0xff09232c);
+  static const secondaryText = Color(0xff486066);
+  static const muted = Color(0xff667d82);
+  static const disabled = Color(0xff708085);
 
   static const success = Color(0xff347653);
   static const successBackground = Color(0xffe4f0e7);
@@ -28,16 +30,16 @@ abstract final class AppColors {
   static const information = Color(0xff426d78);
   static const informationBackground = Color(0xffe6eff0);
 
-  static const darkBackground = Color(0xff171f1b);
-  static const darkSecondaryBackground = Color(0xff202b25);
-  static const darkCard = Color(0xff28352e);
-  static const darkElevated = Color(0xff324239);
-  static const darkBrand = Color(0xffa8c3ad);
-  static const darkAccent = Color(0xffd58a6b);
-  static const darkText = Color(0xfff2f1e9);
-  static const darkSecondaryText = Color(0xffb4bdb4);
-  static const darkMuted = Color(0xff89968c);
-  static const darkBorder = Color(0xff3c4b42);
+  static const darkBackground = Color(0xff091d24);
+  static const darkSecondaryBackground = Color(0xff102b34);
+  static const darkCard = Color(0xff173943);
+  static const darkElevated = Color(0xff22515a);
+  static const darkBrand = Color(0xffa3d8d5);
+  static const darkAccent = Color(0xfff3ab98);
+  static const darkText = Color(0xfff2f9f7);
+  static const darkSecondaryText = Color(0xffbbcfd2);
+  static const darkMuted = Color(0xff91aab0);
+  static const darkBorder = Color(0xff385963);
 
   static const light = ColorScheme.light(
     primary: evergreen,
