@@ -47,8 +47,12 @@ class _Accounts implements AuthRepository {
   Future<void> signInWithEmail(String email, String password) =>
       _signIn(['login', email, password]);
   @override
-  Future<void> registerWithEmail(String name, String email, String password) =>
-      _signIn(['register', name, email, password]);
+  Future<void> registerWithEmail(
+    String name,
+    String email,
+    String password, {
+    String? mobileNumber,
+  }) => _signIn(['register', name, email, password, ?mobileNumber]);
   @override
   Future<void> sendPasswordReset(String email) async {
     calls.add(['reset', email]);
@@ -149,6 +153,38 @@ void main() {
       expect(hero.height, greaterThan(220));
       expect(find.text('Log in').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'mobile number is optional, validated, and only collected during registration',
+    (tester) async {
+      const numberKey = Key('auth_mobile_number');
+      await launch(tester);
+      expect(find.byKey(numberKey), findsNothing);
+      await tap(tester, 'New to TravelMate? Register');
+      await tester.enterText(find.byKey(const Key('auth_name')), 'Traveler');
+      await fillCredentials(tester);
+      await tester.enterText(
+        find.byKey(const Key('auth_confirm_password')),
+        'correct-password',
+      );
+      await tester.enterText(find.byKey(numberKey), '123');
+      await tap(tester, 'Create account');
+      expect(
+        find.text('Enter a valid mobile number with country code.'),
+        findsOneWidget,
+      );
+      expect(accounts.calls, isEmpty);
+      await tester.enterText(find.byKey(numberKey), '077 123 4568');
+      await tap(tester, 'Create account');
+      expect(accounts.calls.single, [
+        'register',
+        'Traveler',
+        'traveler@example.com',
+        'correct-password',
+        '+94771234568',
+      ]);
     },
   );
 

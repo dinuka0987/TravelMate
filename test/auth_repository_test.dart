@@ -73,13 +73,19 @@ class _Firebase implements FirebaseAuth {
 class _Profiles implements ProfileRepository {
   final users = <User>[];
   String? registrationName;
+  String? registrationMobileNumber;
   Object? failure;
   @override
-  Future<void> ensureProfile(User user, {String? registrationName}) async {
+  Future<void> ensureProfile(
+    User user, {
+    String? registrationName,
+    String? registrationMobileNumber,
+  }) async {
     if (failure != null) throw failure!;
     (user as _User).events.add('profile');
     users.add(user);
     this.registrationName = registrationName;
+    this.registrationMobileNumber = registrationMobileNumber;
   }
 
   @override
@@ -123,6 +129,34 @@ void main() {
     );
     expect(firebase.user.displayName, isNull);
     expect(profiles.registrationName, 'Dinuka Dilshan');
+  });
+
+  test('registration normalizes the private profile number and never passes it to Firebase Auth', () async {
+    await repository.registerWithEmail(
+      'Traveler',
+      'traveler@example.com',
+      'password',
+      mobileNumber: '077 123 4568',
+    );
+    expect(firebase.calls.single, [
+      'register',
+      'traveler@example.com',
+      'password',
+    ]);
+    expect(profiles.registrationMobileNumber, '+94771234568');
+  });
+
+  test('invalid registration mobile is rejected before a Firebase account is created', () async {
+    await expectLater(
+      repository.registerWithEmail(
+        'Traveler',
+        'traveler@example.com',
+        'password',
+        mobileNumber: '123',
+      ),
+      throwsFormatException,
+    );
+    expect(firebase.calls, isEmpty);
   });
 
   test('email login preserves password whitespace and ensures the existing profile', () async {

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/backend_providers.dart';
 import '../../../core/services/avatar_uploads.dart';
+import '../../../core/utils/mobile_number.dart';
 import '../domain/user_profile.dart';
 
 final profileRepositoryProvider = Provider(
@@ -31,7 +32,12 @@ class ProfileRepository {
   final FirebaseStorage Function() _storage;
   final AvatarUploads? avatarUploads;
 
-  Future<void> ensureProfile(User user, {String? registrationName}) async {
+  Future<void> ensureProfile(
+    User user, {
+    String? registrationName,
+    String? registrationMobileNumber,
+  }) async {
+    final enteredMobile = normalizeMobileNumber(registrationMobileNumber ?? '');
     final doc = _db.collection('users').doc(user.uid);
     await _db.runTransaction((transaction) async {
       final snapshot = await transaction.get(doc);
@@ -55,12 +61,16 @@ class ProfileRepository {
             storedName == 'Traveler') {
           identity['displayName'] = name;
         }
+        final storedMobile = snapshot.data()?['mobileNumber'] as String?;
+        if (enteredMobile != null && (storedMobile?.trim().isEmpty ?? true)) {
+          identity['mobileNumber'] = enteredMobile;
+        }
         transaction.update(doc, identity);
       } else {
         transaction.set(doc, {
           ...identity,
           'displayName': name,
-          'mobileNumber': '',
+          'mobileNumber': enteredMobile ?? '',
           'photoPath': '',
           'createdAt': FieldValue.serverTimestamp(),
         });
