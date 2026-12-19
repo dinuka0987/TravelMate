@@ -169,17 +169,22 @@ void main() {
     expect(tester.widget<ListView>(carousel).scrollDirection, Axis.horizontal);
     await tester.ensureVisible(carousel);
     await tester.pumpAndSettle();
-    await tester.drag(carousel, const Offset(-340, 0));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Mirissa Beach'));
+    await tester.scrollUntilVisible(
+      find.text('Mirissa Beach'),
+      160,
+      scrollable: find.descendant(
+        of: carousel,
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mirissa Beach'));
     await tester.pumpAndSettle();
     expect(find.text('Photo credit'), findsNothing);
     expect(find.text('Ji-Elle • CC BY-SA 3.0'), findsNothing);
-    expect(find.text('Photo 1 of 2'), findsNothing);
-    expect(find.byTooltip('Previous photo'), findsNothing);
-    expect(find.byTooltip('Next photo'), findsNothing);
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.byTooltip('Previous photo'), findsOneWidget);
+    expect(find.byTooltip('Next photo'), findsOneWidget);
     final gallery = find.byKey(const Key('place_photo_gallery'));
     expect(tester.widget<PageView>(gallery).scrollDirection, Axis.horizontal);
     final photoBounds = tester.getRect(gallery);

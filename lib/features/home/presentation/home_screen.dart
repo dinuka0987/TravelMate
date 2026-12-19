@@ -228,7 +228,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (!ref.watch(backendReadyProvider))
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
-                  child: Text('Browsing sample places'),
+                  child: Text('Browsing the offline Sri Lanka guide'),
                 ),
               recommended.when(
                 loading: () => const _RowLoading(),

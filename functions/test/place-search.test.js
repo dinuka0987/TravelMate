@@ -31,3 +31,30 @@ test('search can page through every active place beyond 100, with no draft discl
   assert.ok(ids.includes('0204'));assert.ok(!ids.includes('private-draft'));
   await assertFails(getDocs(query(collection(db,'places'),where('status','==','active'),limit(101))));
 });
+
+test('curated guide saves and visits remain private without seeding public docs',
+  {skip:!enabled}, async()=>{
+    const {getDoc,setDoc,serverTimestamp}=require('firebase/firestore');
+    await env.clearFirestore();
+    const ids=[...readFileSync(resolve(__dirname,
+      '../../lib/features/places/data/sri_lanka_places.dart'),'utf8')
+      .matchAll(/id: '(guide-[a-z-]+)'/g)].map(match=>match[1]);
+    assert.ok(ids.length >= 6);
+    const alice=env.authenticatedContext('alice',{email:'alice@example.com'}).firestore();
+    const bob=env.authenticatedContext('bob',{email:'bob@example.com'}).firestore();
+    const guest=env.unauthenticatedContext().firestore();
+    await env.withSecurityRulesDisabled(context =>
+      setDoc(doc(context.firestore(),'users/alice'),{displayName:'Traveler'}));
+    for(const id of ids){
+      const saved='users/alice/saved_places/'+id;
+      const visited='users/alice/visited_places/'+id;
+      await assertSucceeds(setDoc(doc(alice,saved),{savedAt:serverTimestamp()}));
+      await assertSucceeds(setDoc(doc(alice,visited),{visitedAt:serverTimestamp()}));
+      await assertFails(getDoc(doc(bob,saved)));
+      await assertFails(setDoc(doc(bob,visited),{visitedAt:serverTimestamp()}));
+      await assertFails(setDoc(doc(guest,saved),{savedAt:serverTimestamp()}));
+    }
+    await assertFails(setDoc(doc(alice,'places/'+ids[0]),{name:'Fake',status:'active'}));
+    await assertFails(setDoc(doc(alice,'users/alice/saved_places/guide-made-up'),
+      {savedAt:serverTimestamp()}));
+  });

@@ -11,6 +11,30 @@ const bundledPhotoGalleries = <String, List<String>>{
     'assets/images/sigiriya.jpg',
     'assets/images/sigiriya-view.jpg',
   ],
+  'assets/images/galle-fort-seawall.jpg': [
+    'assets/images/galle-fort-seawall.jpg',
+    'assets/images/guide-galle.jpg',
+  ],
+  'assets/images/nine-arch-bridge-ella.jpg': [
+    'assets/images/nine-arch-bridge-ella.jpg',
+    'assets/images/guide-train.jpg',
+  ],
+  'assets/images/dambulla-cave-temple.jpg': [
+    'assets/images/dambulla-cave-temple.jpg',
+    'assets/images/dambulla-cave-murals.jpg',
+  ],
+  'assets/images/horton-plains-grassland.jpg': [
+    'assets/images/horton-plains-grassland.jpg',
+    'assets/images/horton-plains-bakers-falls.jpg',
+  ],
+  'assets/images/jaffna-fort-aerial.jpg': [
+    'assets/images/jaffna-fort-aerial.jpg',
+    'assets/images/jaffna-fort-ramparts.jpg',
+  ],
+  'assets/images/diyaluma-falls-main.jpg': [
+    'assets/images/diyaluma-falls-main.jpg',
+    'assets/images/diyaluma-upper-pools.jpg',
+  ],
 };
 
 const bundledPhotoNames = <String, String>{
@@ -34,4 +58,17 @@ const bundledPhotoNames = <String, String>{
   'assets/images/auth-mirissa-coast.jpg': 'Aerial view of Mirissa Beach',
   'assets/images/packing-knuckles-camp.jpg':
       'Camping in Knuckles Forest Reserve',
+  'assets/images/galle-fort-seawall.jpg': 'Galle Fort seawall',
+  'assets/images/dambulla-cave-temple.jpg':
+      'Buddha statues inside Dambulla Cave Temple',
+  'assets/images/dambulla-cave-murals.jpg':
+      'Painted ceiling inside Dambulla Cave Temple',
+  'assets/images/diyaluma-falls-main.jpg': 'Diyaluma Falls near Koslanda',
+  'assets/images/diyaluma-upper-pools.jpg': 'Upper Diyaluma Falls',
+  'assets/images/horton-plains-grassland.jpg': 'Horton Plains grassland',
+  'assets/images/horton-plains-bakers-falls.jpg':
+      'Baker’s Falls at Horton Plains',
+  'assets/images/jaffna-fort-aerial.jpg': 'Jaffna Fort from above',
+  'assets/images/jaffna-fort-ramparts.jpg': 'Jaffna Fort ramparts',
+  'assets/images/nine-arch-bridge-ella.jpg': 'Nine Arch Bridge, Ella',
 };
