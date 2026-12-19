@@ -170,7 +170,7 @@ void main() {
       expect(find.widgetWithText(ListTile, 'Colombo'), findsNothing);
       await tester.tap(find.widgetWithText(ListTile, 'Kandy Lake'));
       await tester.pumpAndSettle();
-      expect(find.text('Add to plan'), findsOneWidget);
+      expect(find.byTooltip('Destination actions'), findsOneWidget);
       expect(services.calls, 0);
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pumpAndSettle();

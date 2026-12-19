@@ -105,7 +105,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose travel plan'));
+      await tester.tap(find.byTooltip('Choose travel plan'));
       await tester.pumpAndSettle();
       final picker = tester.getRect(find.byType(BottomSheet));
       final tabs = tester.getRect(

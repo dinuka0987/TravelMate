@@ -744,11 +744,13 @@ void main() {
             .queryParameters['editStop'],
         'true',
       );
-      expect(find.text('Save location'), findsOneWidget);
+      expect(find.byTooltip('Destination actions'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('map_search')), 'Colombo');
       await tester.tap(find.byTooltip('Search map'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, 'Colombo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Destination actions'));
       await tester.pumpAndSettle();
       await tap(tester, 'Save location');
       final changed = repository.plans['one']!;
@@ -770,7 +772,11 @@ void main() {
         appRouter.routeInformationProvider.value.uri.queryParameters['stop'],
         last.id,
       );
+      await tester.tap(find.byTooltip('Destination actions'));
+      await tester.pumpAndSettle();
       expect(find.text('Save location'), findsNothing);
+      await tester.tap(find.byTooltip('Close destination actions'));
+      await tester.pumpAndSettle();
       expect(links.opened, isEmpty);
       expect(
         tester
@@ -779,7 +785,8 @@ void main() {
             .text,
         'Colombo',
       );
-      await tap(tester, 'Back to plan');
+      await tester.tap(find.byTooltip('Back to plan'));
+      await tester.pumpAndSettle();
       final remove = find.byKey(Key('stop_swipe_${last.id}'));
       await Scrollable.ensureVisible(tester.element(remove), alignment: 0.5);
       await tester.pumpAndSettle();
@@ -831,6 +838,8 @@ void main() {
       await tester.ensureVisible(result);
       await tester.pumpAndSettle();
       await tester.tap(result);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Destination actions'));
       await tester.pumpAndSettle();
       await tap(tester, 'Add to plan');
       expect(find.text('Selected: My trip'), findsOneWidget);
