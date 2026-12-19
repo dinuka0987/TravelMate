@@ -42,7 +42,8 @@ service cloud.firestore {
       return placeId in [
         'guide-galle-fort', 'guide-nine-arch-bridge',
         'guide-dambulla-cave-temple', 'guide-horton-plains',
-        'guide-jaffna-fort', 'guide-diyaluma-falls'
+        'guide-jaffna-fort', 'guide-diyaluma-falls',
+        'sample-ella', 'sample-mirissa', 'sample-sigiriya'
       ] || (exists(/databases/$(database)/documents/places/$(placeId))
         && get(/databases/$(database)/documents/places/$(placeId)).data.status == 'active');
     }

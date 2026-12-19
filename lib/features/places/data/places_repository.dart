@@ -9,7 +9,6 @@ import '../../../core/services/backend_providers.dart';
 import '../../../core/services/cloudinary_uploads.dart';
 import '../../profile/data/profile_repository.dart';
 import '../domain/place.dart';
-import 'sample_places.dart';
 import 'sri_lanka_places.dart';
 
 final placesRepositoryProvider = Provider(
@@ -22,15 +21,16 @@ final placesRepositoryProvider = Provider(
 );
 
 final placesProvider = StreamProvider<List<Place>>((ref) {
-  if (!ref.watch(backendReadyProvider))
-    return Stream.value(withSriLankaPlaces(samplePlaces));
+  if (!ref.watch(backendReadyProvider)) {
+    return Stream.value(sriLankaGuidePlaces);
+  }
   return ref.watch(placesRepositoryProvider).watchPlaces();
 });
 
 // Load the complete active catalogue only while Home search is in use.
 // Each Firestore query keeps the existing 100-document security-rule limit.
 final searchablePlacesProvider = FutureProvider.autoDispose<List<Place>>((ref) {
-  if (!ref.watch(backendReadyProvider)) return withSriLankaPlaces(samplePlaces);
+  if (!ref.watch(backendReadyProvider)) return sriLankaGuidePlaces;
   return ref.watch(placesRepositoryProvider).loadAllPlaces();
 });
 

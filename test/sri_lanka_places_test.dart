@@ -30,12 +30,12 @@ void main() {
         places.map((place) => place.name),
         containsAll(['Ella', 'Galle Fort', 'Jaffna Fort', 'Diyaluma Falls']),
       );
-      expect(sriLankaPlacesById, hasLength(sriLankaPlaces.length));
+      expect(sriLankaPlacesById, hasLength(sriLankaGuidePlaces.length));
       expect(
-        sriLankaPlaces.map(
+        sriLankaGuidePlaces.map(
           (place) => place.directionsUri.queryParameters['destination'],
         ),
-        everyElement(matches(r'^[679]\.\d+,8[01]\.\d+$')),
+        everyElement(matches(r'^[5679]\.\d+,8[01]\.\d+$')),
       );
     },
   );
@@ -47,15 +47,34 @@ void main() {
       location: 'Sri Lanka',
       description: '',
     );
-    final combined = withSriLankaPlaces([sriLankaPlaces.first, community]);
-    expect(combined, [...sriLankaPlaces, community]);
+    final stale = Place.fromMap('sample-ella', {
+      'name': 'Ella',
+      'description': 'Old seed description',
+    });
+    final combined = withSriLankaPlaces([
+      sriLankaPlaces.first,
+      stale,
+      community,
+    ]);
+    expect(combined, [...sriLankaGuidePlaces, community]);
+    final ella = combined.singleWhere((place) => place.id == 'sample-ella');
+    expect(ella.description, contains('Little Adam’s Peak'));
+    expect(ella.description, isNot(stale.description));
+    expect(
+      sriLankaPlacesById['sample-mirissa']?.websiteUrl,
+      startsWith('https://www.srilanka.travel/'),
+    );
+    expect(
+      sriLankaPlacesById['sample-sigiriya']?.bookingUrl,
+      startsWith('https://www.eservices.ccf.gov.lk/'),
+    );
   });
 
-  testWidgets('every new place has two named, decodable, credited photos', (
+  testWidgets('all nine guides have two named, decodable, credited photos', (
     tester,
   ) async {
     await tester.runAsync(() async {
-      for (final place in sriLankaPlaces) {
+      for (final place in sriLankaGuidePlaces) {
         expect(place.assetPhotos.toSet(), hasLength(2));
         for (final path in place.assetPhotos) {
           expect(bundledPhotoNames[path], isNotEmpty, reason: path);
@@ -86,7 +105,7 @@ void main() {
     });
   });
 
-  testWidgets('the real destination gallery has working photo buttons', (
+  testWidgets('the refreshed Ella gallery uses the same photo controls', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -94,7 +113,9 @@ void main() {
         overrides: [backendReadyProvider.overrideWithValue(false)],
         child: MaterialApp(
           theme: ThemeData(splashFactory: InkRipple.splashFactory),
-          home: Scaffold(body: PlaceDetails(place: sriLankaPlaces.first)),
+          home: Scaffold(
+            body: PlaceDetails(place: sriLankaPlacesById['sample-ella']!),
+          ),
         ),
       ),
     );
@@ -106,7 +127,7 @@ void main() {
     expect(
       find.byWidgetPredicate(
         (widget) =>
-            widget is Image && widget.semanticLabel == 'Galle Fort lighthouse',
+            widget is Image && widget.semanticLabel == 'Ella railway station',
       ),
       findsOneWidget,
     );
