@@ -121,7 +121,7 @@ void main() {
             .latitude,
         7.29,
       );
-      expect(find.text('Add to plan'), findsOneWidget);
+      expect(find.byTooltip('Destination actions'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -176,7 +176,7 @@ void main() {
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         2,
       );
-      expect(find.text('Add to plan'), findsOneWidget);
+      expect(find.byTooltip('Destination actions'), findsOneWidget);
       final pin = tester
           .widget<MarkerLayer>(find.byType(MarkerLayer))
           .markers
@@ -209,7 +209,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Add to plan'), findsOneWidget);
+      expect(find.byTooltip('Destination actions'), findsOneWidget);
       expect(
         tester
             .widget<MarkerLayer>(find.byType(MarkerLayer))

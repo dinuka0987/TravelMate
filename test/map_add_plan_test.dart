@@ -100,6 +100,7 @@ void main() {
       await tester.tap(find.text('Kandy Lake'));
       await tester.pumpAndSettle();
       expect(find.text('Kandy Lake'), findsWidgets);
+      await tap(tester, find.byTooltip('Destination actions'));
       await tap(tester, find.text('Add to plan'));
       await tap(tester, find.byKey(const ValueKey('choose-plan-weekend')));
       expect(find.text('Visit time (minutes)'), findsNothing);

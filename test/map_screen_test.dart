@@ -99,6 +99,11 @@ class SuggestionServices extends MapServices {
   }
 }
 
+Future<void> openDestinationActions(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Destination actions'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('Add a place is absent and its old link returns to Profile', (
     tester,
@@ -146,6 +151,7 @@ void main() {
     TestLocation? location,
     MapServices? services,
     RecordingLinks? links,
+    double textScale = 1,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -157,7 +163,14 @@ void main() {
           tripServicesProvider.overrideWithValue(services ?? MapServices()),
           externalLinksProvider.overrideWithValue(links ?? RecordingLinks()),
         ],
-        child: const MaterialApp(home: Scaffold(body: MapScreen())),
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: const Scaffold(body: MapScreen()),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -184,6 +197,7 @@ void main() {
         find.byWidgetPredicate((w) => w is Text && w.data == 'Dropped pin'),
         findsOneWidget,
       );
+      await openDestinationActions(tester);
       expect(find.text('7.20000, 80.70000'), findsOneWidget);
       await tester.tap(find.text('Add to plan'));
       await tester.pumpAndSettle();
@@ -214,29 +228,54 @@ void main() {
 
     final panel = find.byKey(const ValueKey('map_destination_panel'));
     final compactHeight = tester.getSize(map).height;
-    expect(compactHeight, greaterThan(initialHeight * .60));
-    expect(compactHeight, greaterThan(tester.getSize(panel).height));
-    expect(find.text('Add to plan').hitTestable(), findsOneWidget);
+    expect(compactHeight, greaterThan(initialHeight * .90));
+    expect(tester.getSize(panel).height, lessThan(72));
+    expect(find.text('Add to plan'), findsNothing);
+    expect(find.byTooltip('Choose travel plan').hitTestable(), findsOneWidget);
     final marker = tester
         .widget<MarkerLayer>(find.byType(MarkerLayer))
         .markers
         .single
         .point;
 
-    await tester.tap(find.byTooltip('Expand destination details'));
+    await openDestinationActions(tester);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Add to plan').hitTestable(), findsOneWidget);
+    expect(tester.getSize(map).height, closeTo(compactHeight, 1));
+
+    await tester.tap(find.byTooltip('Close destination actions'));
     await tester.pumpAndSettle();
-    expect(tester.getSize(map).height, lessThan(compactHeight));
-    expect(tester.getSize(map).height, greaterThan(150));
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(tester.getSize(map).height, closeTo(compactHeight, 1));
     expect(
       tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.single.point,
       marker,
     );
-
-    await tester.tap(find.byTooltip('Show more map'));
-    await tester.pumpAndSettle();
-    expect(tester.getSize(map).height, closeTo(compactHeight, 1));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'map actions remain scrollable on a short phone with large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await mount(tester, textScale: 2);
+      final map = find.byKey(const ValueKey('map_canvas'));
+      await tester.tapAt(tester.getCenter(map));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(map).height, greaterThan(325));
+      await openDestinationActions(tester);
+      final route = find.text('Show route');
+      await tester.ensureVisible(route);
+      await tester.pumpAndSettle();
+      expect(route.hitTestable(), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'tapping a catalogue destination opens its name and full details action',
@@ -255,6 +294,7 @@ void main() {
         find.byWidgetPredicate((w) => w is Text && w.data == place.name),
         findsOneWidget,
       );
+      await openDestinationActions(tester);
       expect(find.text(place.location), findsOneWidget);
       expect(find.text('Place details'), findsOneWidget);
       expect(find.text('Add to plan'), findsOneWidget);
@@ -301,14 +341,14 @@ void main() {
       expect(find.byType(FlutterMap), findsOneWidget);
       await tester.tap(find.widgetWithText(ListTile, 'Sigiriya'));
       await tester.pumpAndSettle();
-      expect(find.text('Add to plan'), findsOneWidget);
+      expect(find.byTooltip('Destination actions'), findsOneWidget);
       expect(
         tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers,
         hasLength(1),
       );
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pumpAndSettle();
-      expect(find.text('Add to plan'), findsNothing);
+      expect(find.byTooltip('Destination actions'), findsNothing);
       expect(
         tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers,
         isEmpty,
@@ -347,7 +387,7 @@ void main() {
       expect(find.widgetWithText(ListTile, 'Kandy'), findsOneWidget);
       await tester.tap(find.widgetWithText(ListTile, 'Kandy'));
       await tester.pumpAndSettle();
-      expect(find.text('Add to plan'), findsOneWidget);
+      expect(find.byTooltip('Destination actions'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -392,7 +432,7 @@ void main() {
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pump(const Duration(seconds: 2));
     expect(services.queries, isEmpty);
-    expect(find.text('Add to plan'), findsNothing);
+    expect(find.byTooltip('Destination actions'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -420,7 +460,7 @@ void main() {
             .text,
         'Sigiriya',
       );
-      expect(find.text('Add to plan'), findsOneWidget);
+      expect(find.byTooltip('Destination actions'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -437,10 +477,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.widgetWithText(ListTile, 'Ella'));
       await tester.pumpAndSettle();
-      expect(find.text('Place details'), findsOneWidget);
+      expect(find.byTooltip('Destination actions'), findsOneWidget);
       await tester.tap(find.byTooltip('My location'));
       await tester.pumpAndSettle();
       expect(gps.calls, 1);
+      await openDestinationActions(tester);
       await tester.tap(find.text('Show route'));
       await tester.pumpAndSettle();
       expect(find.text('1 hr 1 min · 75.0 km'), findsOneWidget);
@@ -453,6 +494,7 @@ void main() {
             .length,
         2,
       );
+      await openDestinationActions(tester);
       await tester.tap(find.text('Navigate'));
       await tester.pumpAndSettle();
       expect(links.opened.single.queryParameters['origin'], '6.9271,79.8612');
@@ -478,6 +520,7 @@ void main() {
         find.textContaining('Location access is unavailable'),
         findsOneWidget,
       );
+      await openDestinationActions(tester);
       await tester.tap(find.text('Choose starting point'));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -488,6 +531,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Kandy Lake'));
       await tester.pumpAndSettle();
+      await openDestinationActions(tester);
       expect(find.text('From: Kandy Lake'), findsOneWidget);
       await tester.tap(find.text('Show route'));
       await tester.pumpAndSettle();
@@ -507,8 +551,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('My location'));
     await tester.pumpAndSettle();
+    await openDestinationActions(tester);
     await tester.tap(find.text('Show route'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.byTooltip('Clear destination'));
     await tester.pump();
     services.pending!.complete(

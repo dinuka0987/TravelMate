@@ -48,7 +48,8 @@ place contribution remains available from Profile → Add a place.
   routing. Suggestions depend on the free provider's availability and response
   speed; no additional Google Places API or paid service is enabled.
 - Tap or long-press anywhere on the map to select a dropped pin. Nearby catalogue places show their saved details; other points show coordinates and current weather. On Android, Google named POI taps show the native place name and exact marker coordinates, including in Add to plan. This uses the local Android plugin patch documented in third_party/google_maps_flutter_android/TRAVELMATE_PATCH.md and needs no Places API request. Other platforms retain the coordinate fallback. Business reviews and opening hours would require a separate Places integration. Empty map points still show Dropped pin because no named feature was selected. Add to plan passes the selected coordinates to an existing or new private travel plan.
-- Select a search result or map marker, then **Add to plan**. Choose an existing
+- Select a search result or map marker, open **Destination actions** using
+  the destination name below the map, then tap **Add to plan**. Choose an existing
   private plan or create a new one, set visit minutes and optional stop notes,
   and save. The first location in an empty plan becomes its starting point;
   subsequent locations append in order. Continue searching to add more locations,
@@ -56,24 +57,25 @@ place contribution remains available from Profile → Add a place.
   The saved stop retains its map coordinates and optional TravelMate place ID;
   no public destination is created. Save retries retain the same stop ID.
 - Tap My location to use the device's current position as the starting point,
-  or select Choose starting point and search manually. Location is requested
+  or open **Destination actions → Choose starting point** and search manually. Location is requested
   only when tapped; denial does not prevent manual route selection.
-- Show route draws the driving route and displays its distance and estimated
+- **Destination actions → Show route** draws the driving route and displays its distance and estimated
   duration. Changing the start/destination clears the old route. Estimates
   exclude live traffic; there is no background tracking.
-- Navigate opens Google Maps (or its website) with origin/destination coordinates.
+- **Destination actions → Navigate** opens Google Maps (or its website) with origin/destination coordinates.
   TravelMate destinations have Place details with their existing photos,
   description, save/visited actions and official website/booking where provided.
   Other search results have View in Google Maps.
 
 ## Keeping the map visible
 
-Selecting a destination opens a compact action panel below the map rather than
-letting the detail card take up much of the screen. The panel's height uses the
-space available after the system bars and floating navigation are accounted for.
-Use **Expand destination details** to see more of the existing weather and
-destination details, and **Show more map** to return to the compact panel. The
-panel also scrolls; expanding it does not clear the pin, origin, or route.
+The search field, **My location**, and **Choose travel plan** share a single
+toolbar. Selecting a place or dropping a pin adds just a compact destination
+strip below the map. Tap its name or chevron to open the scrollable
+**Destination actions** sheet for route setup, navigation, saving a stop,
+place details, and weather. Close the sheet to return to the same pin or
+route; opening it doesn't resize or reset the map. The route estimate remains
+visible on the destination strip after a route is calculated.
 
 If the map has labels and tiles but becomes short only after picking a location,
 that is a layout issue, not a Google Maps key issue. If tiles themselves are

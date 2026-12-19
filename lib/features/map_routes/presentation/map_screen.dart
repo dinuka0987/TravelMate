@@ -50,12 +50,13 @@ class MapScreen extends ConsumerStatefulWidget {
   ConsumerState<MapScreen> createState() => _MapScreenState();
 }
 
+enum _DestinationAction { add, origin, route, navigate, details }
+
 class _MapScreenState extends ConsumerState<MapScreen> {
   final controller = MapController();
   final searchQuery = TextEditingController();
   List<LocationResult> searchResults = [];
   bool searchOpen = false, searching = false;
-  bool destinationDetailsExpanded = false;
   String? searchError;
   int searchRequest = 0;
   Timer? searchDebounce, searchCooldown;
@@ -233,7 +234,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     setState(() {
       revision++;
       destination = spot;
-      destinationDetailsExpanded = false;
       route = null;
       routing = false;
       error = null;
@@ -402,7 +402,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       searching = false;
       searchError = null;
       destination = null;
-      destinationDetailsExpanded = false;
       route = null;
       routing = false;
       error = null;
@@ -552,10 +551,172 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: _buildMapPage);
+  String? get routeSummary {
+    final estimate = route;
+    if (estimate == null) return null;
+    return '${tripDuration(estimate.seconds)} · '
+        '${(estimate.meters / 1000).toStringAsFixed(1)} km';
+  }
 
-  Widget _buildMapPage(BuildContext context, BoxConstraints viewport) {
+  Future<void> showDestinationActions(MapSpot spot) async {
+    FocusScope.of(context).unfocus();
+    final action = await showModalBottomSheet<_DestinationAction>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .66,
+        maxWidth: 560,
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            key: const ValueKey('map_destination_actions'),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const MapPinTile(AppIcons.add_location_alt_outlined),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const MapKicker('DESTINATION ACTIONS'),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              spot.stop.name,
+                              style: Theme.of(sheetContext)
+                                  .textTheme
+                                  .titleLarge,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close destination actions',
+                      onPressed: () => Navigator.pop(sheetContext),
+                      icon: const AppIcon(AppIcons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: savingStop
+                          ? null
+                          : () => Navigator.pop(
+                              sheetContext,
+                              _DestinationAction.add,
+                            ),
+                      icon: const AppIcon(AppIcons.add_location_alt_outlined),
+                      label: Text(
+                        widget.editStop ? 'Save location' : 'Add to plan',
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.pop(
+                        sheetContext,
+                        _DestinationAction.navigate,
+                      ),
+                      icon: const AppIcon(AppIcons.directions_outlined),
+                      label: const Text('Navigate'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(
+                        sheetContext,
+                        _DestinationAction.details,
+                      ),
+                      child: Text(
+                        spot.place == null
+                            ? 'View in Google Maps'
+                            : 'Place details',
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                TextButton.icon(
+                  onPressed: () =>
+                      Navigator.pop(sheetContext, _DestinationAction.origin),
+                  icon: const AppIcon(AppIcons.route_outlined),
+                  label: Text(
+                    origin == null
+                        ? 'Choose starting point'
+                        : 'From: ${origin!.name}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: origin == null || routing || locating
+                      ? null
+                      : () => Navigator.pop(
+                          sheetContext,
+                          _DestinationAction.route,
+                        ),
+                  icon: const AppIcon(AppIcons.route_outlined),
+                  label: const Text('Show route'),
+                ),
+                const SizedBox(height: 8),
+                if (routeSummary case final summary?) ...[
+                  Text(summary),
+                  const Text('Driving estimate · excludes live traffic'),
+                ],
+                if (spot.stop.address.isNotEmpty) Text(spot.stop.address),
+                if (spot.place case final place?) Text(place.category),
+                WeatherCard(
+                  latitude: spot.stop.latitude!,
+                  longitude: spot.stop.longitude!,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || action == null || !identical(destination, spot)) return;
+    switch (action) {
+      case _DestinationAction.add:
+        if (widget.editStop) {
+          await saveStopLocation();
+        } else {
+          await addToPlan();
+        }
+      case _DestinationAction.origin:
+        await choose(startingPoint: true);
+      case _DestinationAction.route:
+        await calculate();
+      case _DestinationAction.navigate:
+        await openLink(stopDirections(spot.stop, origin: origin));
+      case _DestinationAction.details:
+        final place = spot.place;
+        if (place != null) {
+          openPlace(context, place);
+        } else {
+          await openLink(
+            Uri.https('www.google.com', '/maps/search/', {
+              'api': '1',
+              'query': spot.stop.mapLocation,
+            }),
+          );
+        }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final catalogue = ref.watch(searchablePlacesProvider);
     final places = catalogue.asData?.value ?? <Place>[];
     final color = Theme.of(context).colorScheme;
@@ -579,44 +740,19 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         )
         .toList();
     final theme = Theme.of(context);
-    final compact = viewport.maxHeight < 570;
     final showDestination =
         selected != null &&
         !searchOpen &&
         MediaQuery.viewInsetsOf(context).bottom == 0;
-    // Bound the details against the space the shell actually gives the page,
-    // not screen height (which includes system and navigation bars).
-    final destinationHeight =
-        viewport.maxHeight *
-        (destinationDetailsExpanded ? .54 : (compact ? .32 : .28));
+    final summary = routeSummary;
     return AbsorbPointer(
       absorbing: savingStop,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Column(
           children: [
-            if (!compact)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Semantics(
-                    header: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const MapKicker('THE TRAVELMATE ATLAS'),
-                        Text(
-                          'Explore the map',
-                          style: theme.textTheme.headlineMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(2, 6, 2, 4),
+              padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
               child: Row(
                 children: [
                   Expanded(
@@ -667,29 +803,28 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                           )
                         : const AppIcon(AppIcons.radio_button_checked),
                   ),
-                ],
-              ),
-            ),
-            Row(
-              children: [
-                Flexible(
-                  child: OutlinedButton.icon(
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(48),
+                    ),
+                    tooltip: widget.stopPlanId == null
+                        ? 'Choose travel plan'
+                        : 'Back to plan',
                     onPressed: widget.stopPlanId == null
                         ? () => chooseTravelPlan(context)
                         : () => context.go(
                             '/plans/${Uri.encodeComponent(widget.stopPlanId!)}',
                           ),
-                    icon: const AppIcon(AppIcons.route_outlined, size: 18),
-                    label: Text(
+                    icon: AppIcon(
                       widget.stopPlanId == null
-                          ? 'Choose travel plan'
-                          : 'Back to plan',
+                          ? AppIcons.route_outlined
+                          : AppIcons.arrow_back,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 4),
             if (catalogue.isLoading || routing || savingStop)
               const LinearProgressIndicator(),
             if (catalogue.hasError)
@@ -1041,160 +1176,75 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 ),
               ),
             ),
-            if (showDestination) const SizedBox(height: 6),
-            if (showDestination)
+            if (showDestination) ...[
+              const SizedBox(height: 6),
               Material(
                 key: const ValueKey('map_destination_panel'),
                 color: color.surfaceContainerLow,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(24)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  side: BorderSide(color: color.outlineVariant),
                 ),
                 clipBehavior: Clip.antiAlias,
-                elevation: 2,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: destinationHeight),
-                  child: SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 8, 12, 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const MapPinTile(
-                                AppIcons.add_location_alt_outlined,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const MapKicker('SELECTED DESTINATION'),
-                                    Text(
-                                      selected.stop.name,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.titleLarge,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: destinationDetailsExpanded
-                                    ? 'Show more map'
-                                    : 'Expand destination details',
-                                isSelected: destinationDetailsExpanded,
-                                onPressed: () => setState(
-                                  () => destinationDetailsExpanded =
-                                      !destinationDetailsExpanded,
-                                ),
-                                icon: const AppIcon(AppIcons.expand_less),
-                                selectedIcon: const AppIcon(
-                                  AppIcons.expand_more,
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Clear destination',
-                                onPressed: clearSearch,
-                                icon: const AppIcon(AppIcons.close),
-                              ),
-                            ],
-                          ),
-                          TextButton.icon(
-                            onPressed: () => choose(startingPoint: true),
-                            icon: const AppIcon(AppIcons.route_outlined),
-                            label: Text(
-                              origin == null
-                                  ? 'Choose starting point'
-                                  : 'From: ${origin!.name}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Tooltip(
+                        message: 'Destination actions',
+                        child: InkWell(
+                          onTap: () => showDestinationActions(selected),
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              10,
+                              6,
+                              2,
+                              6,
                             ),
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              FilledButton.icon(
-                                onPressed: widget.editStop
-                                    ? (savingStop ? null : saveStopLocation)
-                                    : addToPlan,
-                                icon: const AppIcon(
+                            child: Row(
+                              children: [
+                                const MapPinTile(
                                   AppIcons.add_location_alt_outlined,
                                 ),
-                                label: Text(
-                                  widget.editStop
-                                      ? 'Save location'
-                                      : 'Add to plan',
-                                ),
-                              ),
-                              FilledButton.icon(
-                                onPressed: origin == null || routing || locating
-                                    ? null
-                                    : calculate,
-                                icon: const AppIcon(AppIcons.route_outlined),
-                                label: const Text('Show route'),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: () => openLink(
-                                  stopDirections(selected.stop, origin: origin),
-                                ),
-                                icon: const AppIcon(
-                                  AppIcons.directions_outlined,
-                                ),
-                                label: const Text('Navigate'),
-                              ),
-                              if (selected.place != null)
-                                TextButton(
-                                  onPressed: () =>
-                                      openPlace(context, selected.place!),
-                                  child: const Text('Place details'),
-                                ),
-                              if (selected.place == null)
-                                TextButton(
-                                  onPressed: () => openLink(
-                                    Uri.https(
-                                      'www.google.com',
-                                      '/maps/search/',
-                                      {
-                                        'api': '1',
-                                        'query': selected.stop.mapLocation,
-                                      },
-                                    ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        selected.stop.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.titleMedium,
+                                      ),
+                                      Text(
+                                        summary ?? 'Destination actions',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                              color: color.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
                                   ),
-                                  child: const Text('View in Google Maps'),
                                 ),
-                            ],
+                                const AppIcon(AppIcons.expand_less, size: 18),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 8),
-                          if (route != null) ...[
-                            Text(
-                              '${tripDuration(route!.seconds)} · ${(route!.meters / 1000).toStringAsFixed(1)} km',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const Text(
-                              'Driving estimate · excludes live traffic',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ],
-                          if (selected.stop.address.isNotEmpty)
-                            Text(
-                              selected.stop.address,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          if (selected.place != null)
-                            Text(selected.place!.category),
-                          WeatherCard(
-                            latitude: selected.stop.latitude!,
-                            longitude: selected.stop.longitude!,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    IconButton(
+                      tooltip: 'Clear destination',
+                      onPressed: clearSearch,
+                      icon: const AppIcon(AppIcons.close),
+                    ),
+                  ],
                 ),
               ),
+            ],
           ],
         ),
       ),
