@@ -2,6 +2,9 @@
 
 A Flutter travel destination discovery app.
 
+The Sri Lanka guide includes built-in destination galleries alongside hosted
+places. See [Add destinations and photos](docs/DESTINATION_PHOTOS.md).
+
 **Packing** replaces the Saved bottom tab. Create private journey checklists with
 automatic participant counts from added friends, optional travel-plan links, custom items, group/per-person/
 capacity quantities and packed checkboxes. Saved places remain in Profile.

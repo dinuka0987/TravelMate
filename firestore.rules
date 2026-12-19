@@ -37,8 +37,14 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/shared_plan_access/$(owner + '_' + planId + '_' + request.auth.uid));
     }
     function published(placeId) {
-      return exists(/databases/$(database)/documents/places/$(placeId))
-        && get(/databases/$(database)/documents/places/$(placeId)).data.status == 'active';
+      // Built-in destinations have bundled photos, not public Firestore docs.
+      // These IDs are reserved for the catalogue in sri_lanka_places.dart.
+      return placeId in [
+        'guide-galle-fort', 'guide-nine-arch-bridge',
+        'guide-dambulla-cave-temple', 'guide-horton-plains',
+        'guide-jaffna-fort', 'guide-diyaluma-falls'
+      ] || (exists(/databases/$(database)/documents/places/$(placeId))
+        && get(/databases/$(database)/documents/places/$(placeId)).data.status == 'active');
     }
     function validTripStop(s) {
       return s is map

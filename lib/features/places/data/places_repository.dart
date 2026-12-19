@@ -10,6 +10,7 @@ import '../../../core/services/cloudinary_uploads.dart';
 import '../../profile/data/profile_repository.dart';
 import '../domain/place.dart';
 import 'sample_places.dart';
+import 'sri_lanka_places.dart';
 
 final placesRepositoryProvider = Provider(
   (ref) => PlacesRepository(
@@ -21,14 +22,15 @@ final placesRepositoryProvider = Provider(
 );
 
 final placesProvider = StreamProvider<List<Place>>((ref) {
-  if (!ref.watch(backendReadyProvider)) return Stream.value(samplePlaces);
+  if (!ref.watch(backendReadyProvider))
+    return Stream.value(withSriLankaPlaces(samplePlaces));
   return ref.watch(placesRepositoryProvider).watchPlaces();
 });
 
 // Load the complete active catalogue only while Home search is in use.
 // Each Firestore query keeps the existing 100-document security-rule limit.
 final searchablePlacesProvider = FutureProvider.autoDispose<List<Place>>((ref) {
-  if (!ref.watch(backendReadyProvider)) return samplePlaces;
+  if (!ref.watch(backendReadyProvider)) return withSriLankaPlaces(samplePlaces);
   return ref.watch(placesRepositoryProvider).loadAllPlaces();
 });
 
@@ -57,7 +59,7 @@ class PlacesRepository {
       .where('status', isEqualTo: 'active')
       .limit(100)
       .snapshots()
-      .map((snapshot) => snapshot.docs.map(_place).toList());
+      .map((snapshot) => withSriLankaPlaces(snapshot.docs.map(_place)));
 
   Future<List<Place>> loadAllPlaces() async {
     final result = <Place>[];
@@ -71,12 +73,14 @@ class PlacesRepository {
       if (cursor != null) query = query.startAfterDocument(cursor);
       final page = await query.get();
       result.addAll(page.docs.map(_place));
-      if (page.docs.length < 100) return result;
+      if (page.docs.length < 100) return withSriLankaPlaces(result);
       cursor = page.docs.last;
     }
   }
 
   Future<Place?> find(String id) async {
+    final guide = sriLankaPlacesById[id];
+    if (guide != null) return guide;
     try {
       final doc = await _db.collection('places').doc(id).get();
       return doc.exists ? _place(doc) : null;

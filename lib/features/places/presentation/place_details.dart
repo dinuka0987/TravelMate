@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/constants/bundled_photos.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -26,7 +27,9 @@ Widget placePhoto(Place place, {int index = 0}) => place.imageUrls.isNotEmpty
     ? Image.asset(
         place.assetPhotos[index],
         fit: BoxFit.cover,
-        semanticLabel: 'Photo of ${place.name}',
+        semanticLabel:
+            bundledPhotoNames[place.assetPhotos[index]] ??
+            'Photo of ${place.name}',
         errorBuilder: (_, _, _) =>
             const Center(child: AppIcon(AppIcons.broken_image_outlined)),
       )
@@ -149,7 +152,11 @@ class _PlaceDetailsState extends ConsumerState<PlaceDetails> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _DestinationHero(place: place, category: category),
+          _DestinationHero(
+            key: ObjectKey(place),
+            place: place,
+            category: category,
+          ),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
@@ -238,13 +245,45 @@ class _PlaceDetailsState extends ConsumerState<PlaceDetails> {
   }
 }
 
-class _DestinationHero extends StatelessWidget {
-  const _DestinationHero({required this.place, required this.category});
+class _DestinationHero extends StatefulWidget {
+  const _DestinationHero({
+    super.key,
+    required this.place,
+    required this.category,
+  });
   final Place place;
   final String category;
 
   @override
+  State<_DestinationHero> createState() => _DestinationHeroState();
+}
+
+class _DestinationHeroState extends State<_DestinationHero> {
+  final _photos = PageController();
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _photos.dispose();
+    super.dispose();
+  }
+
+  void _showPhoto(int index) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _photos.jumpToPage(index);
+    } else {
+      _photos.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final place = widget.place;
+    final category = widget.category;
     final theme = Theme.of(context);
     final scale = MediaQuery.textScalerOf(context);
     final hasPhoto = place.photoCount > 0;
@@ -263,6 +302,8 @@ class _DestinationHero extends StatelessWidget {
               child: place.photoCount > 1
                   ? PageView.builder(
                       key: const Key('place_photo_gallery'),
+                      controller: _photos,
+                      onPageChanged: (value) => setState(() => _index = value),
                       itemCount: place.photoCount,
                       itemBuilder: (context, index) =>
                           placePhoto(place, index: index),
@@ -358,6 +399,49 @@ class _DestinationHero extends StatelessWidget {
               ),
             ),
           ),
+          if (place.photoCount > 1)
+            PositionedDirectional(
+              top: 12,
+              end: 14,
+              child: Material(
+                color: const Color(0xe609232c),
+                borderRadius: BorderRadius.circular(28),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      color: Colors.white,
+                      disabledColor: Colors.white38,
+                      tooltip: 'Previous photo',
+                      onPressed: _index == 0
+                          ? null
+                          : () => _showPhoto(_index - 1),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    Semantics(
+                      liveRegion: true,
+                      label: 'Photo ${_index + 1} of ${place.photoCount}',
+                      excludeSemantics: true,
+                      child: Text(
+                        '${_index + 1}/${place.photoCount}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      color: Colors.white,
+                      disabledColor: Colors.white38,
+                      tooltip: 'Next photo',
+                      onPressed: _index == place.photoCount - 1
+                          ? null
+                          : () => _showPhoto(_index + 1),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
