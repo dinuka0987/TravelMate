@@ -264,6 +264,7 @@ void main() {
       await mount(tester, textScale: 2);
       final map = find.byKey(const ValueKey('map_canvas'));
       await tester.tapAt(tester.getCenter(map));
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(tester.getSize(map).height, greaterThan(325));
       await openDestinationActions(tester);
