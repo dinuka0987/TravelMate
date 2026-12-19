@@ -1,15 +1,15 @@
 const bundledPhotoGalleries = <String, List<String>>{
-  'assets/images/ella.jpg': [
+  'assets/images/ella-rock-view.jpg': [
+    'assets/images/ella-rock-view.jpg',
     'assets/images/ella.jpg',
-    'assets/images/ella-bridge.jpg',
   ],
-  'assets/images/mirissa.jpg': [
-    'assets/images/mirissa.jpg',
+  'assets/images/mirissa-coast.jpg': [
     'assets/images/mirissa-coast.jpg',
+    'assets/images/mirissa.jpg',
   ],
   'assets/images/sigiriya.jpg': [
     'assets/images/sigiriya.jpg',
-    'assets/images/sigiriya-view.jpg',
+    'assets/images/sigiriya-lion-gate.jpg',
   ],
   'assets/images/galle-fort-seawall.jpg': [
     'assets/images/galle-fort-seawall.jpg',
@@ -39,6 +39,7 @@ const bundledPhotoGalleries = <String, List<String>>{
 
 const bundledPhotoNames = <String, String>{
   'assets/images/ella.jpg': 'Ella railway station',
+  'assets/images/ella-rock-view.jpg': 'Ella valley from Little Adam’s Peak',
   'assets/images/ella-bridge.jpg': 'Ella — Nine Arches Bridge',
   'assets/images/mirissa.jpg': 'Mirissa Beach',
   'assets/images/packing-horton-hikers.jpg':
@@ -46,7 +47,8 @@ const bundledPhotoNames = <String, String>{
   'assets/images/trip-tea-country-road.jpg':
       'A road through the tea hills of Nuwara Eliya',
   'assets/images/mirissa-coast.jpg': 'Mirissa coastline',
-  'assets/images/sigiriya.jpg': 'Sigiriya rock',
+  'assets/images/sigiriya.jpg': 'Sigiriya Rock Fortress',
+  'assets/images/sigiriya-lion-gate.jpg': 'Lion Gate at Sigiriya',
   'assets/images/sigiriya-view.jpg': 'Sigiriya landscape',
   'assets/images/haputale-passport.jpg': 'Haputale — tea fields and trees',
   'assets/images/guide-falls.jpg': 'Diyaluma Falls',

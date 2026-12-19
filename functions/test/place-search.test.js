@@ -36,10 +36,11 @@ test('curated guide saves and visits remain private without seeding public docs'
   {skip:!enabled}, async()=>{
     const {getDoc,setDoc,serverTimestamp}=require('firebase/firestore');
     await env.clearFirestore();
-    const ids=[...readFileSync(resolve(__dirname,
-      '../../lib/features/places/data/sri_lanka_places.dart'),'utf8')
-      .matchAll(/id: '(guide-[a-z-]+)'/g)].map(match=>match[1]);
-    assert.ok(ids.length >= 6);
+    const ids=['sri_lanka_places.dart','sample_places.dart'].flatMap(file=>
+      [...readFileSync(resolve(__dirname,'../../lib/features/places/data',file),'utf8')
+        .matchAll(/id: '((?:guide|sample)-[a-z-]+)'/g)].map(match=>match[1]));
+    assert.equal(ids.length,9);
+    assert.equal(new Set(ids).size,9);
     const alice=env.authenticatedContext('alice',{email:'alice@example.com'}).firestore();
     const bob=env.authenticatedContext('bob',{email:'bob@example.com'}).firestore();
     const guest=env.unauthenticatedContext().firestore();

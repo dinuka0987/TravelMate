@@ -5,7 +5,10 @@ TravelMate has two ways to provide destination photos:
 - **Built-in Sri Lanka guide:** The photos ship with the Flutter app and load
   without Cloudinary or a live image request. The curated entries live in
   [sri_lanka_places.dart](../lib/features/places/data/sri_lanka_places.dart).
-  They appear with published Firestore places in Home and catalogue search,
+  Ella, Mirissa Beach and Sigiriya use their original Firestore document IDs;
+  their app content is now maintained in [sample_places.dart](../lib/features/places/data/sample_places.dart).
+  The app shows one guide per ID and does not modify the original cloud records.
+  The guides appear with published Firestore places in Home and catalogue search,
   and work with the existing Map and trip-stop picker. Photo authors, original
   images, licences and resize notices are under **Settings → Photo credits**.
 - **Cloudinary + Firestore:** Hosted photos are for additions you want to
@@ -28,8 +31,8 @@ TravelMate has two ways to provide destination photos:
    Firebase Storage URL. Open the URLs signed out to confirm they work.
 3. In a test Firebase project first, open **Firestore Database → places →
    Add document**. Use an auto-generated ID (don't reuse the built-in
-   `guide-…` IDs). Add the fields below. Don't add ownership, private profile
-   information or upload credentials to these public documents.
+   `guide-…` or `sample-…` IDs). Add the fields below. Don't add ownership,
+   private profile information or upload credentials to these public documents.
 
    | Field | Type | Example |
    | --- | --- | --- |
@@ -71,3 +74,7 @@ Reference locations: [Galle Fort (UNESCO)](https://whc.unesco.org/en/list/451/ma
 [Horton Plains visitor centre (OpenStreetMap)](https://www.openstreetmap.org/node/8666424739),
 [Jaffna Fort (Wikimedia Commons)](https://commons.wikimedia.org/wiki/File:Jaffna_fort1.jpg),
 and [Diyaluma Falls (Uva Provincial Council)](https://up.gov.lk/new/activity?id=72&section=excursion).
+
+Original guide references: [Little Adam’s Peak (Uva Provincial Council)](https://up.gov.lk/new/activity?id=65&section=excursion),
+[Mirissa (Sri Lanka Tourism)](https://www.srilanka.travel/attractions/mirissa),
+and [Sigiriya Rock Fortress (Central Cultural Fund)](https://ccf.gov.lk/heritage-sites/sigiriya-rock-fortress/).

@@ -1,4 +1,5 @@
 import '../domain/place.dart';
+import 'sample_places.dart';
 
 /// Editorial catalogue shipped with the app. IDs are reserved; keep them
 /// stable for saved places, trip stops, and map links.
@@ -70,12 +71,15 @@ const sriLankaPlaces = <Place>[
   ),
 ];
 
-final sriLankaPlacesById = {
-  for (final place in sriLankaPlaces) place.id: place,
-};
+/// These IDs are shared with Firestore rules for saved and visited places.
+const sriLankaGuidePlaces = [...sriLankaPlaces, ...samplePlaces];
+
+final sriLankaPlacesById = Map<String, Place>.unmodifiable({
+  for (final place in sriLankaGuidePlaces) place.id: place,
+});
 
 List<Place> withSriLankaPlaces(Iterable<Place> published) => [
-  ...sriLankaPlaces,
+  ...sriLankaGuidePlaces,
   for (final place in published)
     if (!sriLankaPlacesById.containsKey(place.id)) place,
 ];
