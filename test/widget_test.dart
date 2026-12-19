@@ -1,3 +1,4 @@
+import 'package:travelmate/features/auth/presentation/authentication_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          mobileProfileCompleteProvider.overrideWithValue(
+            const AsyncData(true),
+          ),
           authStateProvider.overrideWith((ref) => Stream.value(PreviewUser())),
           currentUidProvider.overrideWithValue(null),
         ],

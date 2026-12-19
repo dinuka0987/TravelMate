@@ -44,7 +44,7 @@ test('registered Firebase accounts share, edit in real Firestore, view linked pl
       for(const id of [plan,next])tx.set(`users/${ownerUid}/travel_plans/${id}`,{
         title:id,notes:'Private linked notes',stops:[],departure:timestamp(),createdAt:timestamp(),updatedAt:timestamp()});
     });
-    const worker=createWorker({db,transport,verify:async token=>token});
+    const worker=createWorker({db,transport,verify:async token=>({uid:token,phoneNumber:token===ownerUid?'+16505550199':null})});
     const call=(operation,data,uid=ownerUid)=>worker.fetch(new Request(`https://worker.test/v1/packing/${operation}`,{
       method:'POST',headers:{Authorization:`Bearer ${uid}`,'Content-Type':'application/json'},body:JSON.stringify(data)}),env);
     assert.equal((await call('share',{listId:list,email:'friend@sharing.test'})).status,404);

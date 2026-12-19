@@ -3,7 +3,6 @@ import '../../../core/widgets/atlas_surfaces.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -215,6 +214,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           key: const Key('edit_profile_mobile'),
                           controller: _mobile,
                           enabled: !_busy,
+                          readOnly:
+                              ref.watch(phoneSharingEnabledProvider) &&
+                              ref.watch(verifiedMobileProvider).asData?.value !=
+                                  null,
                           maxLength: 20,
                           style: valueStyle,
                           keyboardType: TextInputType.phone,
@@ -235,17 +238,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              if (!kIsWeb &&
-                  (defaultTargetPlatform == TargetPlatform.android ||
-                      defaultTargetPlatform == TargetPlatform.iOS) &&
+              if (supportsMobileVerification &&
                   ref.watch(phoneSharingEnabledProvider))
                 OutlinedButton(
                   onPressed: _busy
                       ? null
-                      : () {
+                      : () async {
                           final uid = ref.read(currentUidProvider);
                           if (uid == null) return;
-                          Navigator.of(context).push(
+                          await Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => PhoneDiscoveryScreen(
                                 uid: uid,
@@ -253,8 +254,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               ),
                             ),
                           );
+                          if (!mounted) return;
+                          final verified = ref
+                              .read(verifiedMobileProvider)
+                              .asData
+                              ?.value;
+                          if (verified != null)
+                            setState(() => _mobile.text = verified);
                         },
-                  child: const Text('Mobile discovery'),
+                  child: const Text('Mobile verification & discovery'),
                 ),
               if (_error != null)
                 Padding(

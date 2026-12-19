@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {generateKeyPair,exportJWK,SignJWT,createLocalJWKSet} from 'jose';
-import {verifyFirebaseToken} from '../src/auth.mjs';
+import {verifyFirebaseIdentity,verifyFirebaseToken} from '../src/auth.mjs';
 import {createWorker} from '../src/index.mjs';
 import {Cloudinary,photoId,incomingTransformation} from '../src/cloudinary.mjs';
 import {fields,object,timestamp,geoPoint} from '../src/firestore.mjs';
@@ -127,10 +127,11 @@ test('Firebase verification rejects wrong project, future auth time and forged t
   const {privateKey,publicKey}=await generateKeyPair('RS256');
   const jwk=await exportJWK(publicKey);jwk.kid='test-key';
   const resolver=createLocalJWKSet({keys:[jwk]});
-  const make=(audience='demo-travelmate',auth_time=Math.floor(Date.now()/1000))=>new SignJWT({auth_time})
+  const make=(audience='demo-travelmate',auth_time=Math.floor(Date.now()/1000))=>new SignJWT({auth_time,phone_number:'+447700900111'})
     .setProtectedHeader({alg:'RS256',kid:'test-key'}).setIssuer('https://securetoken.google.com/demo-travelmate')
     .setAudience(audience).setSubject('alice').setIssuedAt().setExpirationTime('1h').sign(privateKey);
   assert.equal(await verifyFirebaseToken(await make(),'demo-travelmate',resolver),'alice');
+  assert.deepEqual(await verifyFirebaseIdentity(await make(),'demo-travelmate',resolver),{uid:'alice',phoneNumber:'+447700900111'});
   await assert.rejects(verifyFirebaseToken(await make('another-project'),'demo-travelmate',resolver));
   await assert.rejects(verifyFirebaseToken(await make('demo-travelmate',Date.now()/1000+500),'demo-travelmate',resolver));
   await assert.rejects(verifyFirebaseToken('invalid','demo-travelmate',resolver));

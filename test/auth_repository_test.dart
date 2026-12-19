@@ -108,6 +108,7 @@ void main() {
       '  Traveler  ',
       ' traveler@example.com ',
       ' raw password ',
+      mobileNumber: '0771234568',
     );
     expect(firebase.calls.single, [
       'register',
@@ -126,6 +127,7 @@ void main() {
       '  Dinuka Dilshan  ',
       'traveler@example.com',
       'password',
+      mobileNumber: '0771234568',
     );
     expect(firebase.user.displayName, isNull);
     expect(profiles.registrationName, 'Dinuka Dilshan');
@@ -193,6 +195,7 @@ void main() {
                 'Traveler',
                 'traveler@example.com',
                 'password',
+                mobileNumber: '0771234568',
               )
             : repository.signInWithEmail('traveler@example.com', 'password');
         await expectLater(action, throwsStateError);

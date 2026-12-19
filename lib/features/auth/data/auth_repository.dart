@@ -65,9 +65,8 @@ class AuthRepository {
     if (name.trim().isEmpty || name.trim().length > 80) {
       throw const FormatException('Enter a name with 1–80 characters.');
     }
-    final phoneInput = mobileNumber?.trim() ?? '';
-    final phone = normalizeMobileNumber(phoneInput);
-    if (phoneInput.isNotEmpty && phone == null) {
+    final phone = normalizeMobileNumber(mobileNumber ?? '');
+    if (phone == null) {
       throw const FormatException(
         'Enter a valid mobile number with country code.',
       );

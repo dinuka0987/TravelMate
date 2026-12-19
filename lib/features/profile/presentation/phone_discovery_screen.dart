@@ -3,6 +3,7 @@ import '../../../core/widgets/atlas_surfaces.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/backend_providers.dart';
@@ -10,15 +11,22 @@ import '../../../core/utils/friendly_error.dart';
 import '../../../core/utils/mobile_number.dart';
 import '../../../core/widgets/app_icon.dart';
 
+bool get supportsMobileVerification =>
+    kIsWeb ||
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
+
 class PhoneDiscoveryScreen extends ConsumerStatefulWidget {
   const PhoneDiscoveryScreen({
     super.key,
     required this.uid,
     required this.number,
+    this.returnOnVerified = false,
   });
 
   final String uid;
   final String number;
+  final bool returnOnVerified;
 
   @override
   ConsumerState<PhoneDiscoveryScreen> createState() =>
@@ -29,11 +37,14 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
   late final _number = TextEditingController(text: widget.number);
   final _code = TextEditingController();
   String? _verificationId;
+  ConfirmationResult? _webConfirmation;
+  bool get _codeReady => _verificationId != null || _webConfirmation != null;
   String? _requestedNumber;
   String? _error;
   int _attempt = 0;
   bool _sending = false;
   bool _saving = false;
+  bool _optIn = false;
 
   bool get _busy => _sending || _saving;
 
@@ -87,6 +98,7 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
     setState(() {
       _error = null;
       _verificationId = null;
+      _webConfirmation = null;
       _requestedNumber = number;
       _code.clear();
       _sending = true;
@@ -115,6 +127,22 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
         await _enable(number);
         return;
       }
+      if (kIsWeb) {
+        final account = _currentUser(auth);
+        if (account.phoneNumber != null) {
+          throw const FormatException(
+            'Use the Android or iOS app to change a verified number.',
+          );
+        }
+        final confirmation = await account.linkWithPhoneNumber(number);
+        if (mounted && attempt == _attempt) {
+          setState(() {
+            _webConfirmation = confirmation;
+            _sending = false;
+          });
+        }
+        return;
+      }
       await auth.verifyPhoneNumber(
         phoneNumber: number,
         verificationCompleted: (credential) async {
@@ -129,10 +157,15 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
     }
   }
 
-  Future<void> _enable(String number, [PhoneAuthCredential? credential]) async {
+  Future<void> _enable(
+    String number, [
+    PhoneAuthCredential? credential,
+    String? webCode,
+  ]) async {
     if (_saving || !mounted) return;
     final auth = ref.read(authProvider);
     final setting = _setting;
+    final db = ref.read(firestoreProvider);
     setState(() {
       _sending = false;
       _saving = true;
@@ -140,7 +173,10 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
     });
     try {
       final user = _currentUser(auth);
-      if (credential != null && user.phoneNumber != number) {
+      final previousNumber = user.phoneNumber;
+      if (webCode != null) {
+        await _webConfirmation!.confirm(webCode);
+      } else if (credential != null && user.phoneNumber != number) {
         if (user.phoneNumber == null) {
           await user.linkWithCredential(credential);
         } else {
@@ -153,10 +189,28 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
       }
       await _currentUser(auth).getIdToken(true);
       _currentUser(auth);
-      await setting.set({'phoneNumber': number});
+      final batch = db.batch();
+      batch.update(db.doc('users/${widget.uid}'), {
+        'mobileNumber': number,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      // An old opt-in never carries over to a new number without consent.
+      if (_optIn) {
+        batch.set(setting, {'phoneNumber': number});
+      } else if (previousNumber != number) {
+        batch.delete(setting);
+      }
+      await batch.commit();
+      if (widget.returnOnVerified && mounted) {
+        Navigator.of(context).pop();
+        return;
+      }
       if (!mounted) return;
       _attempt++;
-      setState(() => _verificationId = null);
+      setState(() {
+        _verificationId = null;
+        _webConfirmation = null;
+      });
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
     } finally {
@@ -164,16 +218,28 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
     }
   }
 
-  Future<void> _disable() async {
+  Future<void> _setDiscovery(String? number) async {
     if (_busy) return;
     _attempt++;
     setState(() {
       _saving = true;
       _error = null;
       _verificationId = null;
+      _webConfirmation = null;
     });
     try {
-      await _setting.delete();
+      if (number == null) {
+        await _setting.delete();
+      } else {
+        final auth = ref.read(authProvider);
+        final user = _currentUser(auth);
+        if (user.phoneNumber != number) {
+          throw const FormatException('Verify this mobile number again.');
+        }
+        await user.getIdToken(true);
+        _currentUser(auth);
+        await _setting.set({'phoneNumber': number});
+      }
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
     } finally {
@@ -185,6 +251,10 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
     final code = _code.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
       setState(() => _error = 'Enter the six-digit SMS code.');
+      return;
+    }
+    if (_webConfirmation != null) {
+      _enable(_requestedNumber!, null, code);
       return;
     }
     _enable(
@@ -199,15 +269,17 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
   @override
   Widget build(BuildContext context) {
     final enabled = ref.watch(phoneSharingEnabledProvider);
+    final verified = ref.watch(verifiedMobileProvider).asData?.value;
     return PopScope(
       canPop: !_saving,
       child: AtlasPage(
-        appBar: AtlasAppBar(title: const Text('Mobile discovery')),
+        appBar: AtlasAppBar(title: const Text('Mobile verification')),
         body: StreamBuilder(
           stream: _settingsStream,
           builder: (context, snapshot) {
             final activeNumber =
                 snapshot.data?.data()?['phoneNumber'] as String?;
+            final discovering = verified != null && activeNumber == verified;
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -233,28 +305,40 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
                       ),
                       const SizedBox(height: 9),
                       Text(
-                        'Verify your mobile number to let friends add you to trips with that number.',
+                        'Verify your number to add friends. Turn on discovery separately if you want friends to add you using your number.',
                         style: Theme.of(context).textTheme.bodyMedium
                             ?.copyWith(color: const Color(0xffe5ece8)),
                       ),
                     ],
                   ),
                 ),
-                if (activeNumber != null) ...[
+                if (verified != null) ...[
                   const SizedBox(height: 16),
-                  SectionLabel('Discovery is on for $activeNumber'),
+                  SectionLabel('Verified · $verified'),
+                  const SizedBox(height: 6),
+                  Text(
+                    discovering
+                        ? 'Friends with this number can add you. Your number is never shown in the trip.'
+                        : 'Discovery is off. You can still add friends who have turned theirs on.',
+                  ),
                   OutlinedButton(
-                    onPressed: _busy ? null : _disable,
-                    child: const Text('Turn off discovery'),
+                    onPressed: _busy || (!enabled && !discovering)
+                        ? null
+                        : () => _setDiscovery(discovering ? null : verified),
+                    child: Text(
+                      discovering ? 'Turn off discovery' : 'Turn on discovery',
+                    ),
                   ),
                 ],
                 if (snapshot.hasError)
                   const Text('Could not load mobile discovery settings.'),
-                if (enabled) ...[
+                if (enabled &&
+                    supportsMobileVerification &&
+                    (!kIsWeb || verified == null)) ...[
                   const SizedBox(height: 16),
                   TextField(
                     controller: _number,
-                    enabled: !_busy && _verificationId == null,
+                    enabled: !_busy && !_codeReady,
                     keyboardType: TextInputType.phone,
                     autofillHints: const [AutofillHints.telephoneNumber],
                     decoration: const InputDecoration(
@@ -262,8 +346,20 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
                       hintText: '+94 77 123 4567',
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  if (_verificationId != null) ...[
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _optIn,
+                    onChanged: _busy
+                        ? null
+                        : (value) => setState(() => _optIn = value ?? false),
+                    title: const Text('Let friends find me by this number'),
+                    subtitle: const Text(
+                      'Optional. Your number won’t appear on shared trips.',
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                  ),
+                  const SizedBox(height: 8),
+                  if (_codeReady) ...[
                     TextField(
                       controller: _code,
                       enabled: !_busy,
@@ -274,7 +370,7 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
                     ),
                     FilledButton(
                       onPressed: _busy ? null : _verifyCode,
-                      child: const Text('Verify and enable discovery'),
+                      child: const Text('Verify SMS code'),
                     ),
                     TextButton(
                       onPressed: _busy
@@ -283,6 +379,7 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
                               _attempt++;
                               setState(() {
                                 _verificationId = null;
+                                _webConfirmation = null;
                                 _error = null;
                               });
                             },
@@ -291,10 +388,20 @@ class _PhoneDiscoveryScreenState extends ConsumerState<PhoneDiscoveryScreen> {
                   ] else
                     FilledButton(
                       onPressed: _busy ? null : _sendCode,
-                      child: const Text('Verify mobile number'),
+                      child: Text(
+                        verified == null
+                            ? 'Send SMS code'
+                            : 'Verify a different number',
+                      ),
                     ),
-                ] else
-                  const Text('Mobile verification is unavailable.'),
+                ] else if (!enabled || !supportsMobileVerification)
+                  const Text(
+                    'Mobile verification is unavailable on this device or service.',
+                  ),
+                if (enabled && kIsWeb && verified != null)
+                  const Text(
+                    'To change this number, use the Android or iOS app.',
+                  ),
                 if (_busy) const LinearProgressIndicator(),
                 if (_error != null)
                   Text(

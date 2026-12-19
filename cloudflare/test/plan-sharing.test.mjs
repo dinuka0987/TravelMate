@@ -13,7 +13,13 @@ function harness() {
     get:async path=>structuredClone(data.get(path)||null),set:(path,value)=>writes.push(()=>data.set(path,structuredClone(value))),
     delete:path=>writes.push(()=>data.delete(path)),
   });for(const write of writes)write();return result;}};
-  const worker=createWorker({db,verify:async token=>token,lookupFriend:async email=>email==='friend@example.com'?{uid:'friend',email}:null});
+  const worker=createWorker({db,verify:async token=>({
+    uid:token==='verified-owner'?'owner':token,
+    phoneNumber:token==='verified-owner'?'+447700900111':null,
+  }),lookupFriend:async (value,env,transport,field)=>{
+    if(field==='phoneNumber')return value==='+447700900123'?{uid:'friend',email:''}:null;
+    return value==='friend@example.com'?{uid:'friend',email:value}:null;
+  }});
   const call=(area,operation,body,uid='owner')=>worker.fetch(new Request(`https://worker.test/v1/${area}/${operation}`,{
     method:'POST',headers:{Authorization:`Bearer ${uid}`,'Content-Type':'application/json'},body:JSON.stringify(body)}),
     {FIREBASE_PROJECT_ID:'demo-travelmate',FIREBASE_SERVICE_ACCOUNT:'configured',CLOUDINARY_API_KEY:'configured',CLOUDINARY_API_SECRET:'configured'});
@@ -86,4 +92,27 @@ test('unregistered accounts, forged roles, lookup limits and deleting accounts c
   data.delete('sharing_limits/owner');data.set('account_deletions/friend',{started:true});
   assert.equal((await call('plan-sharing','share',{planId:plan,email:'friend@example.com'})).status,403);
   assert.equal(data.get(`users/owner/travel_plans/${plan}`).friendUids,undefined);
+});
+
+test('phone sharing requires a verified sender and recipient opt-in without copying numbers',async()=>{
+  const {data,call}=harness();
+  const phoneNumber='+447700900123';
+  const input={planId:plan,phoneNumber};
+  data.set('app_config/public',{phoneSharingEnabled:true});
+  assert.equal((await call('plan-sharing','share',input)).status,403);
+  assert.equal(data.has('sharing_limits/owner'),false);
+  assert.equal((await call('packing','share',{listId:list,phoneNumber})).status,403);
+  assert.equal((await call('plan-sharing','share',input,'verified-owner')).status,404);
+  data.set('users/friend/sharing_settings/phone',{phoneNumber});
+  assert.equal((await call('plan-sharing','share',input,'verified-owner')).status,200);
+  assert.equal((await call('packing','share',{listId:list,phoneNumber},'verified-owner')).status,200);
+  for(const [path,value] of data) {
+    if(path.includes('/members/')||path.includes('/shared_plans/')||path.includes('/shared_packing_lists/')) {
+      assert.equal(JSON.stringify(value).includes(phoneNumber),false);
+    }
+  }
+  data.delete('users/friend/sharing_settings/phone');
+  assert.equal((await call('plan-sharing','share',input,'verified-owner')).status,404);
+  // Privacy changes do not silently revoke existing membership.
+  assert.equal(data.has(`users/friend/shared_plans/owner_${plan}`),true);
 });

@@ -1,3 +1,5 @@
+import 'package:travelmate/features/auth/presentation/authentication_gate.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -54,6 +56,9 @@ void main() {
         ProviderScope(
           overrides: [
             backendReadyProvider.overrideWithValue(true),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
             profileProvider.overrideWith(
               (ref) => Stream.value(
@@ -123,6 +128,9 @@ void main() {
         ProviderScope(
           overrides: [
             backendReadyProvider.overrideWithValue(true),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
             profileProvider.overrideWith(
               (ref) => Stream.value(
@@ -184,6 +192,9 @@ void main() {
         ProviderScope(
           overrides: [
             backendReadyProvider.overrideWithValue(true),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
             backendFeaturesProvider.overrideWith(
               (ref) => Stream.value({'serverFeaturesEnabled': false}),
@@ -240,6 +251,9 @@ void main() {
         ProviderScope(
           overrides: [
             themePreferencesProvider.overrideWithValue(preferences),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith(
               (ref) => Stream.value(PreviewUser()),
             ),
@@ -278,6 +292,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          mobileProfileCompleteProvider.overrideWithValue(
+            const AsyncData(true),
+          ),
           authStateProvider.overrideWith((ref) => Stream.value(PreviewUser())),
           currentUidProvider.overrideWithValue(null),
         ],

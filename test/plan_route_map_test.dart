@@ -1,3 +1,5 @@
+import 'package:travelmate/features/auth/presentation/authentication_gate.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -85,6 +87,9 @@ void main() {
         ProviderScope(
           overrides: [
             backendReadyProvider.overrideWithValue(true),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
             currentUidProvider.overrideWithValue('private-account'),
             profileProvider.overrideWith((ref) => Stream.value(null)),
