@@ -12,6 +12,37 @@ import 'package:travelmate/features/packing/data/packing_sharing.dart';
 import 'package:travelmate/features/packing/presentation/packing_friends_screen.dart';
 
 void main() {
+  testWidgets('a number on the profile is not enough to add friends', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          phoneSharingEnabledProvider.overrideWithValue(true),
+          verifiedMobileProvider.overrideWith((ref) => Stream.value(null)),
+          planMembersProvider.overrideWith((ref, key) => Stream.value([])),
+        ],
+        child: const MaterialApp(
+          home: PackingFriendsScreen(
+            ownerUid: 'owner',
+            listId: 'trip',
+            forPlan: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Verify my mobile'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Add Friends'),
+          )
+          .onPressed,
+      isNull,
+    );
+  });
+
   testWidgets(
     'picked contacts show their saved names and share only normalized numbers',
     (tester) async {
@@ -32,6 +63,9 @@ void main() {
         ProviderScope(
           overrides: [
             phoneSharingEnabledProvider.overrideWithValue(true),
+            verifiedMobileProvider.overrideWith(
+              (ref) => Stream.value('+16505550199'),
+            ),
             packingSharingProvider.overrideWithValue(
               PackingSharing(
                 client,
@@ -122,6 +156,9 @@ void main() {
           ProviderScope(
             overrides: [
               phoneSharingEnabledProvider.overrideWithValue(true),
+              verifiedMobileProvider.overrideWith(
+                (ref) => Stream.value('+16505550199'),
+              ),
               packingSharingProvider.overrideWithValue(sharing),
               packingMembersProvider.overrideWith(
                 (ref, key) => watch(key.listId),

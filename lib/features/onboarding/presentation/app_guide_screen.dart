@@ -133,7 +133,7 @@ class _AppGuideScreenState extends State<AppGuideScreen> {
       title: 'Add friends and share a trip',
       icon: AppIcons.people_outline,
       steps: [
-        'Open your travel plan or packing list and tap Add Friends. Friends need to verify their mobile number in Profile → Edit profile → Mobile discovery.',
+        'Open your travel plan or packing list and tap Add Friends. Verify your number before adding friends. Friends can opt in to mobile discovery from Edit profile.',
         'Tap Choose from contacts to select a saved name and phone number. Repeat to pick more contacts, or enter numbers manually. Tap Add Friends when ready. Each plan or list can have up to 20 friends.',
         'Friends on this trip shows the added friends’ TravelMate names and count. If a number cannot be added, it stays on the screen for retry.',
         'A friend added to a travel plan can view its stops and route. A friend added to a packing list can edit its items and view its linked plan. Adding a friend to a plan does not add them to a packing list.',
@@ -146,7 +146,7 @@ class _AppGuideScreenState extends State<AppGuideScreen> {
       title: 'Your profile',
       icon: AppIcons.account_circle_outlined,
       steps: [
-        'Open Profile to see your photo, name, email and mobile number. Tap Edit profile to update your name and mobile number, then Save profile.',
+        'Open Profile to see your photo, name, email and mobile number. Tap Edit profile to update your details or manage mobile verification and discovery.',
         'Your Google photo appears when you sign in with Google. To change it, tap the camera button beside your photo in Edit profile, choose an image, then tap Save profile.',
         'Profile also opens Saved places and Visited places.',
       ],

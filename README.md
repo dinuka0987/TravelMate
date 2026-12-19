@@ -72,13 +72,15 @@ free-service limits, and verification.
 ## First launch and accounts
 
 First launch shows the five-page welcome guide, followed by Log in. Users can
-register with a name, email, password, password confirmation, and an optional
+register with a name, email, password, password confirmation, and a required
 private mobile number, or continue with Google from either authentication screen.
 Successful authentication creates or refreshes the private profile before opening
-Home. Password recovery sends a Firebase reset link. Passwords are handled by
+Home. Google and existing accounts without a mobile number get a short profile
+completion screen. Password recovery sends a Firebase reset link. Passwords are handled by
 Firebase Authentication and never stored in Firestore profiles. The registration
-number cannot be used to sign in and is not verified. Mobile discovery still
-requires separate verification and opt-in.
+number is not used on the sign-in screen. Adding friends by number requires
+SMS verification; receiving shares by number also requires opting in to mobile
+discovery. See [Phone sharing setup](docs/PACKING.md#add-friends-by-mobile-number).
 
 The registered name is shown on Home and Profile. Google accounts supply their
 Google name, email, and profile photo to the private profile; both screens display

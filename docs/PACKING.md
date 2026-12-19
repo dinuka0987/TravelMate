@@ -102,6 +102,17 @@ the recipient's private discovery setting. Membership is stored by account ID,
 and phone-based shares do not copy the recipient's number or email into the
 trip. Saved device contact names are used only on the selection screen.
 
+New email accounts require a mobile number. Google accounts and older profiles
+without a valid number complete their private profile after sign-in. A stored
+number is not proof of ownership: each sender needs a verified Firebase phone
+claim, and each recipient must also opt in to mobile discovery. Users can still
+sign in with email or Google and use private trips when SMS is disabled. Trip
+plans appear under **Plans → Shared with you** and remain read-only for friends.
+
+On Android and iOS, users can link or replace a verified number. On web,
+first-time linking uses Firebase reCAPTCHA; change a verified number in the
+Android or iOS app. Turning off discovery does not remove existing memberships.
+
 For production setup:
 
 1. Deploy the updated Firestore rules and Cloudflare Worker using the commands
@@ -109,7 +120,8 @@ For production setup:
 2. Enable **Phone** under Firebase Authentication → Sign-in method. Configure
    the SMS region policy and the app verification setup for your platform. For
    Android, add the SHA-1 and SHA-256 fingerprints for the builds you use. For
-   iOS, configure APNs and the reCAPTCHA callback as described in the
+   iOS, configure APNs and the reCAPTCHA callback; for web, authorize the
+   deployed domain for reCAPTCHA. See the
    [Firebase phone authentication guide](https://firebase.google.com/docs/auth/flutter/phone-auth).
 3. Real verification SMS requires [Firebase Blaze](https://firebase.google.com/docs/auth/limits).
    Screen and backend access default to off. After verification is ready,

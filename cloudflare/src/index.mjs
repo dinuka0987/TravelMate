@@ -1,4 +1,4 @@
-import {verifyFirebaseToken} from './auth.mjs';
+import {verifyFirebaseIdentity} from './auth.mjs';
 import {Firestore, timestamp, geoPoint} from './firestore.mjs';
 import {Cloudinary,photoId} from './cloudinary.mjs';
 import validation from '../../functions/validation.js';
@@ -50,9 +50,11 @@ export function createWorker(dependencies = {}) {
         if (!configured(env)) fail(503,'unavailable','Photo upload setup is incomplete.');
         const authorization = request.headers.get('Authorization')||'';
         if (!authorization.startsWith('Bearer ') || authorization.length > 8192) fail(401,'unauthenticated','Sign in first.');
-        let uid;
-        try {uid=await (dependencies.verify||verifyFirebaseToken)(authorization.slice(7),env.FIREBASE_PROJECT_ID);}
+        let identity;
+        try {identity=await (dependencies.verify||verifyFirebaseIdentity)(authorization.slice(7),env.FIREBASE_PROJECT_ID);}
         catch {fail(401,'unauthenticated','Please sign in again.');}
+        const uid=typeof identity==='string'?identity:identity.uid;
+        const actorPhone=typeof identity==='string'?null:identity.phoneNumber;
         const db=dependencies.db||new Firestore(env);
         if(avatarPath) {
           const result=await profileAvatarRequest(path,request,{db,uid,fail,
@@ -62,10 +64,10 @@ export function createWorker(dependencies = {}) {
             'X-Content-Type-Options':'nosniff'}}):json(result);
         }
         if(planSharingPath)return json(await planShareRequest(path,await body(request),{
-          db,uid,env,fail,lookup:dependencies.lookupFriend,transport:dependencies.transport,
+          db,uid,actorPhone,env,fail,lookup:dependencies.lookupFriend,transport:dependencies.transport,
         }));
         if(packingPath)return json(await packingShareRequest(path,await body(request),{
-          db,uid,env,fail,lookup:dependencies.lookupFriend,transport:dependencies.transport,
+          db,uid,actorPhone,env,fail,lookup:dependencies.lookupFriend,transport:dependencies.transport,
         }));
         if(tripPath) return json(await tripRequest(path,await body(request),{db,uid,env,fail,transport:dependencies.transport,now:dependencies.now}));
         const images=dependencies.images||new Cloudinary(env);

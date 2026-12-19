@@ -50,3 +50,9 @@ final phoneSharingEnabledProvider = Provider<bool>(
       ref.watch(backendFeaturesProvider).asData?.value['phoneSharingEnabled'] ==
       true,
 );
+
+/// Firebase's linked number, not a value typed into the profile.
+final verifiedMobileProvider = StreamProvider<String?>((ref) {
+  if (!ref.watch(backendReadyProvider)) return Stream.value(null);
+  return ref.watch(authProvider).userChanges().map((user) => user?.phoneNumber);
+});

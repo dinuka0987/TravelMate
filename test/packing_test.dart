@@ -345,6 +345,9 @@ void main() {
         overrides: [
           backendReadyProvider.overrideWithValue(true),
           phoneSharingEnabledProvider.overrideWithValue(true),
+          verifiedMobileProvider.overrideWith(
+            (ref) => Stream.value('+16505550199'),
+          ),
           authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
           currentUidProvider.overrideWithValue(actor),
           packingRepositoryProvider.overrideWithValue(repository),

@@ -1,3 +1,5 @@
+import 'package:travelmate/features/auth/presentation/authentication_gate.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -131,6 +133,9 @@ void main() {
         ProviderScope(
           overrides: [
             backendReadyProvider.overrideWithValue(true),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
             profileProvider.overrideWith(
               (ref) => Stream.value(
@@ -191,6 +196,9 @@ void main() {
         ProviderScope(
           overrides: [
             backendReadyProvider.overrideWithValue(true),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
             profileProvider.overrideWith((ref) => Stream.value(null)),
             searchablePlacesProvider.overrideWith((ref) async => [hotel]),
@@ -222,6 +230,9 @@ void main() {
         ProviderScope(
           overrides: [
             backendReadyProvider.overrideWithValue(true),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
             profileProvider.overrideWith(
               (ref) => Stream.value(
@@ -325,6 +336,9 @@ void main() {
         ProviderScope(
           overrides: [
             backendReadyProvider.overrideWithValue(true),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
             profileProvider.overrideWith((ref) => Stream.value(profile)),
             placesProvider.overrideWith((ref) => Stream.value([hotel])),
@@ -375,6 +389,9 @@ void main() {
         ProviderScope(
           overrides: [
             backendReadyProvider.overrideWithValue(true),
+            mobileProfileCompleteProvider.overrideWithValue(
+              const AsyncData(true),
+            ),
             authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
             profileProvider.overrideWith(
               (ref) => Stream.value(

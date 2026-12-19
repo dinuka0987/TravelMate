@@ -28,7 +28,7 @@ function changeGrant(tx,cache,owner,plan,friend,list,add) {
   if(ids.size||direct)tx.set(path,{ownerUid:owner,friendUid:friend,planId:plan,listIds:[...ids],direct});
   else tx.delete(path);
 }
-export async function packingShareRequest(path,input,{db,uid,env,fail,lookup=lookupFriend,transport}) {
+export async function packingShareRequest(path,input,{db,uid,actorPhone,env,fail,lookup=lookupFriend,transport}) {
   if(!input||typeof input!=='object'||Array.isArray(input)||!validId(input.listId))fail(400,'invalid-argument','Choose a valid packing list.');
   const allowed=path.endsWith('/share')?['listId','email','phoneNumber']:path.endsWith('/remove')?['ownerUid','listId','friendUid']:
     path.endsWith('/update')?['listId','title','participants','planId']:['listId'];
@@ -40,7 +40,7 @@ export async function packingShareRequest(path,input,{db,uid,env,fail,lookup=loo
       await active(tx,uid,fail);
       const source=await tx.get(listPath(uid,input.listId));
       if(!source||source.deleting)fail(404,'not-found','This packing list is no longer available.');
-      await countFriendLookup(tx,uid,contact,fail);
+      await countFriendLookup(tx,uid,contact,fail,actorPhone);
     });
     friend=await lookup(contact.value,env,transport,contact.field);
     if(!friend)friendNotFound(contact,fail);

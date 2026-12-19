@@ -2,6 +2,7 @@ import '../../plans/presentation/expedition_surfaces.dart';
 import '../../../core/widgets/atlas_surfaces.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/friendly_error.dart';
@@ -9,6 +10,8 @@ import '../../../core/utils/mobile_number.dart';
 import '../../../core/services/backend_providers.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../data/packing_sharing.dart';
+import '../../profile/data/profile_repository.dart';
+import '../../profile/presentation/phone_discovery_screen.dart';
 import '../data/phone_contacts.dart';
 
 class PackingFriendsScreen extends ConsumerStatefulWidget {
@@ -107,6 +110,7 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
     if (busy ||
         picking ||
         !ref.read(phoneSharingEnabledProvider) ||
+        ref.read(verifiedMobileProvider).asData?.value == null ||
         !form.currentState!.validate()) {
       return;
     }
@@ -160,6 +164,12 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
   @override
   Widget build(BuildContext context) {
     final phoneEnabled = ref.watch(phoneSharingEnabledProvider);
+    final verified = phoneEnabled ? ref.watch(verifiedMobileProvider) : null;
+    final canAdd = verified?.asData?.value != null;
+    final hasContactPicker =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
     return PopScope(
       canPop: !busy,
       child: AtlasPage(
@@ -176,11 +186,54 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FilledButton.tonalIcon(
-                onPressed: busy || picking ? null : chooseContact,
-                icon: const AppIcon(AppIcons.phone_outlined),
-                label: const Text('Choose from contacts'),
+              ExpeditionNote(
+                icon: AppIcons.people_outline,
+                title: widget.forPlan
+                    ? 'Share this trip'
+                    : 'Share this checklist',
+                copy: widget.forPlan
+                    ? 'Friends get read-only access to this itinerary. Your phone numbers stay private.'
+                    : 'Friends can edit packing items and view the linked itinerary. Your phone numbers stay private.',
               ),
+              const SizedBox(height: 16),
+              if (phoneEnabled && !canAdd && verified?.isLoading != true) ...[
+                const Text(
+                  'Verify your own mobile number before adding friends.',
+                ),
+                const SizedBox(height: 8),
+                if (supportsMobileVerification)
+                  FilledButton.tonalIcon(
+                    icon: const AppIcon(AppIcons.phone_outlined),
+                    label: const Text('Verify my mobile'),
+                    onPressed: () {
+                      final number =
+                          ref
+                              .read(profileProvider)
+                              .asData
+                              ?.value
+                              ?.mobileNumber ??
+                          '';
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PhoneDiscoveryScreen(
+                            uid: widget.ownerUid,
+                            number: number,
+                            returnOnVerified: true,
+                          ),
+                        ),
+                      );
+                    },
+                  )
+                else
+                  const Text('Verify your number on Android, iOS or the web.'),
+                const SizedBox(height: 12),
+              ],
+              if (hasContactPicker)
+                FilledButton.tonalIcon(
+                  onPressed: busy || picking || !canAdd ? null : chooseContact,
+                  icon: const AppIcon(AppIcons.phone_outlined),
+                  label: const Text('Choose from contacts'),
+                ),
               for (final contact in selectedContacts.entries)
                 ListTile(
                   key: ValueKey(contact.key),
@@ -210,7 +263,7 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
                 key: form,
                 child: TextFormField(
                   controller: phones,
-                  enabled: !busy && !picking,
+                  enabled: !busy && !picking && canAdd,
                   keyboardType: TextInputType.multiline,
                   minLines: 1,
                   maxLines: 4,
@@ -226,7 +279,7 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: busy || picking || !phoneEnabled ? null : addFriends,
+                onPressed: busy || picking || !canAdd ? null : addFriends,
                 icon: const AppIcon(AppIcons.person_outline),
                 label: Text(
                   busy
@@ -255,7 +308,7 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   widget.forPlan
-                      ? 'Friends must verify their number and enable mobile discovery in their profile. Up to 20 friends.'
+                      ? 'Friends must verify their number and turn on mobile discovery. They’ll find your trip under Plans → Shared with you. Up to 20 friends.'
                       : 'Use a registered, verified account. Friends can edit packing items and view the linked travel plan. Up to 20 friends.',
                 ),
               ),
@@ -357,11 +410,6 @@ class _PackingFriendsScreenState extends ConsumerState<PackingFriendsScreen> {
                     ),
                   ),
               const SizedBox(height: 16),
-              const ExpeditionNote(
-                icon: AppIcons.people_outline,
-                title: 'Travel together',
-                copy: 'Invite friends by mobile number or choose them from your contacts.',
-              ),
               const SizedBox(height: 18),
             ],
           ),

@@ -1,3 +1,5 @@
+import 'package:travelmate/features/auth/presentation/authentication_gate.dart';
+
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,6 +11,8 @@ import 'package:travelmate/core/router/app_router.dart';
 import 'package:travelmate/core/services/backend_providers.dart';
 import 'package:travelmate/features/auth/data/auth_repository.dart';
 import 'package:travelmate/features/onboarding/data/guide_preferences.dart';
+import 'package:travelmate/features/profile/data/profile_repository.dart';
+import 'package:travelmate/features/profile/domain/user_profile.dart';
 
 import 'support/preview_user.dart';
 
@@ -18,6 +22,33 @@ class _GuideMemory implements GuidePreferences {
   Future<bool> isCompleted() async => completed;
   @override
   Future<void> complete() async => completed = true;
+}
+
+class _CompletingUser extends PreviewUser {
+  @override
+  String? get phoneNumber => null;
+}
+
+class _MobileProfiles implements ProfileRepository {
+  final profiles = StreamController<UserProfile?>();
+  @override
+  Future<void> ensureProfile(
+    User user, {
+    String? registrationName,
+    String? registrationMobileNumber,
+  }) async {
+    profiles.add(
+      UserProfile(
+        name: 'New traveler',
+        email: 'preview@example.test',
+        mobileNumber: registrationMobileNumber!,
+        photoPath: '',
+      ),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _Accounts implements AuthRepository {
@@ -82,6 +113,9 @@ void main() {
       ProviderScope(
         overrides: [
           backendReadyProvider.overrideWithValue(ready),
+          mobileProfileCompleteProvider.overrideWithValue(
+            const AsyncData(true),
+          ),
           authStateProvider.overrideWith((ref) => accounts.watch()),
           authRepositoryProvider.overrideWithValue(accounts),
           // Destination widgets use their offline sample data in these UI tests.
@@ -93,6 +127,50 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'an existing or Google account must complete its mobile profile once',
+    (tester) async {
+      final profiles = _MobileProfiles();
+      addTearDown(profiles.profiles.close);
+      profiles.profiles.add(null);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            backendReadyProvider.overrideWithValue(true),
+            authStateProvider.overrideWith(
+              (ref) => Stream.value(_CompletingUser()),
+            ),
+            authRepositoryProvider.overrideWithValue(accounts),
+            profileRepositoryProvider.overrideWithValue(profiles),
+            profileProvider.overrideWith((ref) => profiles.profiles.stream),
+          ],
+          child: MaterialApp(
+            home: AuthenticationGate(
+              onAuthenticated: () {},
+              child: const Text('Trip workspace'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Trip workspace'), findsNothing);
+      expect(find.text('Complete your profile'), findsOneWidget);
+      await tester.tap(find.text('Save and continue'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter a valid mobile number with country code.'),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const Key('profile_required_mobile')),
+        '077 123 4568',
+      );
+      await tester.tap(find.text('Save and continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trip workspace'), findsOneWidget);
+    },
+  );
 
   Future<void> tap(WidgetTester tester, String label) async {
     await tester.ensureVisible(find.text(label));
@@ -194,7 +272,7 @@ void main() {
   );
 
   testWidgets(
-    'mobile number is optional, validated, and only collected during registration',
+    'mobile number is required, validated, and only collected during registration',
     (tester) async {
       const numberKey = Key('auth_mobile_number');
       await launch(tester);
@@ -206,6 +284,9 @@ void main() {
         find.byKey(const Key('auth_confirm_password')),
         'correct-password',
       );
+      await tap(tester, 'Create account');
+      expect(find.text('Enter your mobile number.'), findsOneWidget);
+      expect(accounts.calls, isEmpty);
       await tester.enterText(find.byKey(numberKey), '123');
       await tap(tester, 'Create account');
       expect(
@@ -246,6 +327,10 @@ void main() {
         find.byKey(const Key('auth_confirm_password')),
         'correct-password',
       );
+      await tester.enterText(
+        find.byKey(const Key('auth_mobile_number')),
+        '0771234568',
+      );
       accounts.profileReady = Completer<void>();
       await tap(tester, 'Create account');
       expect(accounts.calls.single, [
@@ -253,6 +338,7 @@ void main() {
         'Traveler',
         'traveler@example.com',
         'correct-password',
+        '+94771234568',
       ]);
       expect(find.text('Please wait…'), findsOneWidget);
       expect(find.text('Recommended Places'), findsNothing);

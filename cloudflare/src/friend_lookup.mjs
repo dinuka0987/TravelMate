@@ -17,11 +17,13 @@ export function friendContact(input,fail) {
   return {value:input.email.trim().toLowerCase(),field:'email'};
 }
 
-export async function countFriendLookup(tx,uid,contact,fail) {
+export async function countFriendLookup(tx,uid,contact,fail,actorPhone) {
   const byPhone=contact.field==='phoneNumber';
   const phoneEnabled=(await tx.get('app_config/public'))?.phoneSharingEnabled===true;
   if(byPhone&&!phoneEnabled)
     fail(503,'unavailable','Adding friends by mobile number is unavailable.');
+  if(byPhone&&(!actorPhone||!internationalPhone.test(actorPhone)))
+    fail(403,'failed-precondition','Verify your mobile number before adding friends.');
   if(!byPhone&&phoneEnabled)
     fail(400,'invalid-argument','Add friends using their mobile number.');
   const path=`sharing_limits/${uid}`;
@@ -49,7 +51,7 @@ export async function lookupFriend(value,env,transport=fetch,field='email') {
 
 export function friendNotFound(contact,fail) {
   fail(404,'not-found',contact.field==='phoneNumber'
-    ? 'No discoverable account matches this number. Ask your friend to enable mobile discovery in their profile.'
+    ? 'No discoverable account matches this number. Ask your friend to verify their number and turn on mobile discovery.'
     : 'No registered, verified TravelMate account matches this email.');
 }
 

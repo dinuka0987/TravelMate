@@ -9,7 +9,7 @@ async function active(tx,uid,fail) {
   if(!profile||deleting)fail(403,'failed-precondition','An active TravelMate account is required.');
   return profile;
 }
-export async function planShareRequest(path,input,{db,uid,env,fail,lookup=lookupFriend,transport}) {
+export async function planShareRequest(path,input,{db,uid,actorPhone,env,fail,lookup=lookupFriend,transport}) {
   const sharing=path.endsWith('/share'),removing=path.endsWith('/remove'),deleting=path.endsWith('/delete');
   if(!input||typeof input!=='object'||Array.isArray(input)||!validId(input.planId))fail(400,'invalid-argument','Choose a valid travel plan.');
   const allowed=sharing?['planId','email','phoneNumber']:removing?['ownerUid','planId','friendUid']:['planId'];
@@ -21,7 +21,7 @@ export async function planShareRequest(path,input,{db,uid,env,fail,lookup=lookup
       await active(tx,uid,fail);
       const plan=await tx.get(`users/${uid}/travel_plans/${input.planId}`);
       if(!plan)fail(404,'not-found','This travel plan is no longer available.');
-      await countFriendLookup(tx,uid,contact,fail);
+      await countFriendLookup(tx,uid,contact,fail,actorPhone);
     });
     friend=await lookup(contact.value,env,transport,contact.field);
     if(!friend)friendNotFound(contact,fail);

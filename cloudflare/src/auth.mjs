@@ -5,6 +5,10 @@ let oauth;
 let signingKey;
 
 export async function verifyFirebaseToken(token, project, resolver = keys) {
+  return (await verifyFirebaseIdentity(token, project, resolver)).uid;
+}
+
+export async function verifyFirebaseIdentity(token, project, resolver = keys) {
   const {payload} = await jwtVerify(token, resolver, {
     algorithms:['RS256'], issuer:`https://securetoken.google.com/${project}`, audience:project,
     requiredClaims:['exp','iat','auth_time','sub'], clockTolerance:5,
@@ -12,7 +16,7 @@ export async function verifyFirebaseToken(token, project, resolver = keys) {
   const now = Date.now()/1000;
   if (typeof payload.sub !== 'string' || !/^[A-Za-z0-9:_-]{1,128}$/.test(payload.sub) || payload.iat > now + 5 ||
       typeof payload.auth_time !== 'number' || payload.auth_time > now + 5) throw new Error('Invalid Firebase claims.');
-  return payload.sub;
+  return {uid:payload.sub,phoneNumber:typeof payload.phone_number==='string'?payload.phone_number:null};
 }
 
 export async function googleAccessToken(env, transport = (...args) => fetch(...args)) {

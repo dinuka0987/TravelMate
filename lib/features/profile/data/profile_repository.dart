@@ -62,7 +62,8 @@ class ProfileRepository {
           identity['displayName'] = name;
         }
         final storedMobile = snapshot.data()?['mobileNumber'] as String?;
-        if (enteredMobile != null && (storedMobile?.trim().isEmpty ?? true)) {
+        if (enteredMobile != null &&
+            normalizeMobileNumber(storedMobile ?? '') == null) {
           identity['mobileNumber'] = enteredMobile;
         }
         transaction.update(doc, identity);
@@ -96,15 +97,15 @@ class ProfileRepository {
     if (name.trim().isEmpty || name.trim().length > 80) {
       throw const FormatException('Enter a name with 1–80 characters.');
     }
-    if (mobile.isNotEmpty &&
-        !RegExp(r'^\+?[0-9 ()-]{7,20}$').hasMatch(mobile)) {
+    final normalizedMobile = normalizeMobileNumber(mobile);
+    if (normalizedMobile == null) {
       throw const FormatException(
-        'Enter a valid mobile number, or leave it empty.',
+        'Enter a valid mobile number with country code.',
       );
     }
     final fields = <String, dynamic>{
       'displayName': name.trim(),
-      'mobileNumber': mobile.trim(),
+      'mobileNumber': normalizedMobile,
       'updatedAt': FieldValue.serverTimestamp(),
     };
     if (avatar != null) {

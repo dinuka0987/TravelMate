@@ -1,3 +1,5 @@
+import 'package:travelmate/features/auth/presentation/authentication_gate.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -275,6 +277,12 @@ void main() {
         overrides: [
           backendReadyProvider.overrideWithValue(true),
           phoneSharingEnabledProvider.overrideWithValue(true),
+          verifiedMobileProvider.overrideWith(
+            (ref) => Stream.value('+16505550199'),
+          ),
+          mobileProfileCompleteProvider.overrideWithValue(
+            const AsyncData(true),
+          ),
           authStateProvider.overrideWith((ref) => Stream.value(TestUser())),
           plansRepositoryProvider.overrideWithValue(repository),
           sharedPlansProvider.overrideWith((ref) => Stream.value(shares)),
@@ -473,6 +481,7 @@ void main() {
         'phoneNumber': '+94771234567',
       });
       expect(find.text('Added 1 friend.'), findsOneWidget);
+      await tester.ensureVisible(find.byTooltip('Remove friend'));
       await tester.tap(find.byTooltip('Remove friend'));
       await tester.pumpAndSettle();
       await tap(tester, 'Remove');

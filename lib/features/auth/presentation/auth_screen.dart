@@ -235,14 +235,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           autofillHints: const [AutofillHints.telephoneNumber],
                           textInputAction: TextInputAction.next,
                           decoration: const InputDecoration(
-                            labelText: 'Mobile number (optional)',
+                            labelText: 'Mobile number',
+                            helperText: 'Required. Verify it to share trips.',
                             hintText: '+94 77 123 4567',
                             prefixIcon: AppIcon(AppIcons.phone_outlined),
                           ),
                           validator: (value) {
                             final input = value?.trim() ?? '';
-                            if (input.isEmpty ||
-                                normalizeMobileNumber(input) != null) {
+                            if (input.isEmpty)
+                              return 'Enter your mobile number.';
+                            if (normalizeMobileNumber(input) != null) {
                               return null;
                             }
                             return 'Enter a valid mobile number with country code.';
