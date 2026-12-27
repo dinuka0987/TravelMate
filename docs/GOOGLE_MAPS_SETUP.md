@@ -47,11 +47,15 @@ The free renderer remains the default; this does not block viewing complete plan
    & C:\flutter\bin\flutter.bat run --dart-define=GOOGLE_MAPS_ENABLED=true
    ```
 
-   Or build an APK:
+   Or build a verified universal APK for a phone or tablet:
 
    ```powershell
-   & C:\flutter\bin\flutter.bat build apk --debug --dart-define=GOOGLE_MAPS_ENABLED=true
+   powershell -ExecutionPolicy Bypass -File .\scripts\build-android-apk.ps1 -GoogleMaps
    ```
+
+   Transfer `build/phone-apks/TravelMate-google-maps-universal-debug.apk`, not
+   the emulator's `app-debug.apk`. The default build without `-GoogleMaps` uses
+   OpenStreetMap, even if a local Maps key is present.
 
    A full rebuild is required for native key changes. Gradle rejects Google mode
    if the local key is missing. Without this flag the app uses OpenStreetMap.
