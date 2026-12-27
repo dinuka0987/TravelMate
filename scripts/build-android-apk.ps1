@@ -17,7 +17,8 @@ $abiMap = @{
 }
 $expectedAbis = @($TargetPlatform | ForEach-Object { $abiMap[$_] } | Sort-Object -Unique)
 
-if (-not $ApkPath) {
+$builtApk = -not $ApkPath
+if ($builtApk) {
     Push-Location -LiteralPath $root
     try {
         & flutter build apk "--$Mode" --target-platform ($TargetPlatform -join ',')
@@ -53,4 +54,15 @@ try {
     Write-Output "Flutter engine present for: $($advertisedAbis -join ', ')"
 } finally {
     $zip.Dispose()
+}
+
+# Keep the verified distribution artifact separate from flutter run's output.
+# flutter run can overwrite app-debug.apk with an emulator-only build.
+if ($builtApk) {
+    $artifactLabel = if ($expectedAbis.Count -eq $abiMap.Count) { 'universal' } else { $expectedAbis -join '_' }
+    $artifactDir = Join-Path $root 'build/phone-apks'
+    New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
+    $artifactPath = Join-Path $artifactDir "TravelMate-$artifactLabel-$Mode.apk"
+    Copy-Item -LiteralPath $resolvedApk -Destination $artifactPath -Force
+    Write-Output "Transfer this verified APK to your device: $artifactPath"
 }
