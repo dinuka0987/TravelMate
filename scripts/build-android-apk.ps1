@@ -4,6 +4,7 @@ param(
     [ValidateSet('debug', 'release')]
     [string]$Mode = 'debug',
     [string]$ApkPath,
+    [switch]$GoogleMaps,
     [ValidateSet('android-arm','android-arm64','android-x64')]
     [string[]]$TargetPlatform = @('android-arm','android-arm64','android-x64')
 )
@@ -17,11 +18,16 @@ $abiMap = @{
 }
 $expectedAbis = @($TargetPlatform | ForEach-Object { $abiMap[$_] } | Sort-Object -Unique)
 
+if ($ApkPath -and $GoogleMaps) {
+    throw '-GoogleMaps selects the renderer when building, not when verifying an existing APK.'
+}
 $builtApk = -not $ApkPath
 if ($builtApk) {
     Push-Location -LiteralPath $root
     try {
-        & flutter build apk "--$Mode" --target-platform ($TargetPlatform -join ',')
+        $flutterArgs = @('build', 'apk', "--$Mode", '--target-platform', ($TargetPlatform -join ','))
+        if ($GoogleMaps) { $flutterArgs += '--dart-define=GOOGLE_MAPS_ENABLED=true' }
+        & flutter @flutterArgs
         if ($LASTEXITCODE -ne 0) { throw "Flutter APK build failed (exit $LASTEXITCODE)." }
         $ApkPath = Join-Path $root "build/app/outputs/flutter-apk/app-$Mode.apk"
     } finally {
@@ -62,7 +68,8 @@ if ($builtApk) {
     $artifactLabel = if ($expectedAbis.Count -eq $abiMap.Count) { 'universal' } else { $expectedAbis -join '_' }
     $artifactDir = Join-Path $root 'build/phone-apks'
     New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
-    $artifactPath = Join-Path $artifactDir "TravelMate-$artifactLabel-$Mode.apk"
+    $rendererLabel = if ($GoogleMaps) { 'google-maps-' } else { '' }
+    $artifactPath = Join-Path $artifactDir "TravelMate-$rendererLabel$artifactLabel-$Mode.apk"
     Copy-Item -LiteralPath $resolvedApk -Destination $artifactPath -Force
     Write-Output "Transfer this verified APK to your device: $artifactPath"
 }
