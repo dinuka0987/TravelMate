@@ -174,7 +174,7 @@ Verification: `flutter analyze --no-pub` and `flutter test --no-pub` check the
 guide, returning visits, storage failure, help, photo previews, horizontal
 scrolling, small screens, planning, account setup messaging, and persistent themes.
 `flutter build apk --debug --no-pub` also passes after the Kotlin cache workaround.
-The debug APK is at `build/app/outputs/flutter-apk/app-debug.apk`.
+The raw debug APK is at `build/app/outputs/flutter-apk/app-debug.apk`. Do not distribute this file; use the physical-device build below.
 
 On Windows, Flutter may report that plugin symlinks require Developer Mode when
 running `flutter pub get`. Enable Developer Mode in Windows Settings if needed
@@ -221,16 +221,19 @@ configuration from [Firebase setup](docs/FIREBASE_SETUP.md)):
 powershell -ExecutionPolicy Bypass -File .\scripts\build-android-apk.ps1
 ```
 
-The script explicitly builds Android ARM32, ARM64, and x86-64, and verifies that
-each packaged architecture has its own `libflutter.so`. Copy the verified
-`build/app/outputs/flutter-apk/app-debug.apk` to your phone. Install it as an
-update over your existing app if it uses the same signing key; do not clear data
-or uninstall merely to fix this architecture issue.
+The script explicitly builds Android ARM32, ARM64, and x86-64, verifies the
+Flutter engine for every architecture, and saves a separate distribution copy:
+`build/phone-apks/TravelMate-universal-debug.apk`. Copy **that file** to your
+phone or tablet (Android 7.0/API 24 or newer with a supported CPU). Do not copy
+`app-debug.apk`: Android Studio or `flutter run` can overwrite it with an
+emulator-only build. Install as an update if your existing app uses the same
+signing key; do not clear data or uninstall merely to fix this issue.
 
 For a device-specific development build, use `flutter run -d <device-id>` with
 the actual connected device. The Android build now filters native libraries to
 the selected Flutter target so an emulator-only APK no longer advertises ARM
-support. To check an existing ARM64-only APK without building:
+support. A custom build made by the script includes its target ABI(s) in the
+separate file's name. To check an existing ARM64-only APK without building or copying:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\build-android-apk.ps1 -ApkPath .\app.apk -TargetPlatform android-arm64
