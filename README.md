@@ -233,7 +233,10 @@ For a device-specific development build, use `flutter run -d <device-id>` with
 the actual connected device. The Android build now filters native libraries to
 the selected Flutter target so an emulator-only APK no longer advertises ARM
 support. A custom build made by the script includes its target ABI(s) in the
-separate file's name. To check an existing ARM64-only APK without building or copying:
+separate file's name. For the optional Google Maps renderer, configure your
+local key as described in [Google Maps setup](docs/GOOGLE_MAPS_SETUP.md) and run
+the same script with `-GoogleMaps`. Transfer the separately named
+`build/phone-apks/TravelMate-google-maps-universal-debug.apk`. To check an existing ARM64-only APK without building or copying:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\build-android-apk.ps1 -ApkPath .\app.apk -TargetPlatform android-arm64
