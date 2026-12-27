@@ -207,6 +207,39 @@ flutter analyze
 flutter test
 ```
 
+## Build an APK for a physical Android phone
+
+Do not copy the APK left behind by `flutter run -d emulator-5554` to an ARM phone.
+That command builds the Flutter engine for the emulator's architecture. With
+native plugin libraries for other architectures in the same APK, Android may
+install it on a phone but fail to load the Flutter engine on launch.
+
+Build a universal development APK instead (keep your local Firebase
+configuration from [Firebase setup](docs/FIREBASE_SETUP.md)):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build-android-apk.ps1
+```
+
+The script explicitly builds Android ARM32, ARM64, and x86-64, and verifies that
+each packaged architecture has its own `libflutter.so`. Copy the verified
+`build/app/outputs/flutter-apk/app-debug.apk` to your phone. Install it as an
+update over your existing app if it uses the same signing key; do not clear data
+or uninstall merely to fix this architecture issue.
+
+For a device-specific development build, use `flutter run -d <device-id>` with
+the actual connected device. The Android build now filters native libraries to
+the selected Flutter target so an emulator-only APK no longer advertises ARM
+support. To check an existing ARM64-only APK without building:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build-android-apk.ps1 -ApkPath .\app.apk -TargetPlatform android-arm64
+```
+
+If the correct-architecture APK still closes, capture the Android crash log
+(`adb logcat -b crash -d`) for TravelMate before changing settings or deleting
+app data. These development APKs are not production releases.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
