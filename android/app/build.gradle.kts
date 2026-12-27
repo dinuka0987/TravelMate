@@ -22,6 +22,19 @@ if (googleMapsEnabled && mapsApiKey.isEmpty()) {
     throw GradleException("Google Maps is enabled but MAPS_API_KEY is missing from android/maps-secrets.properties.")
 }
 
+val flutterPlatformAbis = mapOf(
+    "android-arm" to "armeabi-v7a",
+    "android-arm64" to "arm64-v8a",
+    "android-x64" to "x86_64",
+)
+val requestedFlutterAbis = providers.gradleProperty("target-platform").orNull
+    ?.split(",")
+    ?.map { platform ->
+        flutterPlatformAbis[platform]
+            ?: throw GradleException("Unsupported Flutter target platform: $platform")
+    }
+val splitPerAbi = providers.gradleProperty("split-per-abi").orNull?.toBoolean() == true
+
 android {
     namespace = "com.example.travelmate"
     compileSdk = flutter.compileSdkVersion
@@ -36,6 +49,17 @@ android {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.travelmate"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
+        // Match every packaged native library to the Flutter engine ABIs. A
+        // device-specific flutter run APK must not advertise other architectures
+        // just because a plugin supplies native libraries for those architectures.
+        // Let Flutter configure ABI splits when --split-per-abi is requested.
+        if (!splitPerAbi && requestedFlutterAbis != null) {
+            ndk {
+                abiFilters.clear()
+                abiFilters.addAll(requestedFlutterAbis)
+            }
+        }
+
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
